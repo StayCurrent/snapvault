@@ -1,0 +1,111 @@
+# Changelog
+
+## 0.6.1 — 2026-12-19 (community-directory submission candidate)
+
+### Marketplace compliance
+
+- **Manifest description shortened to 226 ASCII characters**, a single English line ending with a period, within Obsidian's 250-character submission limit. The complete supplied Chinese and English descriptions and keywords remain in README, the settings hero, and package metadata.
+- **Removed the in-plugin WeChat Pay QR donation card** and its embedded PNG/source module/CSS/translation strings from the community-directory build. 0.6.1 has no payment flow, funding button, advertising, sponsorship or in-app donation solicitation; manifest has no `fundingUrl`. The production `main.js` no longer contains donation markers or the old bundled QR image.
+- Updated README, privacy statement, Chinese guide, release checklist and submission guide to describe the free, no-solicitation build accurately. Historical changelog entries for older versions are left intact.
+- Rebuilt release artifacts for 0.6.1 and added marketplace compliance tests (description length/format, version, no fundingUrl/donation assets/strings/CSS).
+
+## 0.6.0 — 2026-12-19 (MVP candidate, unreleased)
+
+### Scheduling model
+
+- **Two strategies sharing one full schedule:** `仅全量备份` (full-only) and `全量 + 定时增量` (full + scheduled incremental). Both expose the same full backup method fields. Hybrid adds an incremental interval; full-only hides it and manual backup only offers full.
+- **Two full methods:** 
+  - `interval`: every N minutes/hours/days on a fixed grid anchored to the first startup/enable. Missed periods coalesce to one full; the grid does not drift. Anchor is stored in runtime `scheduleAnchorAt`.
+  - `startup-catchup`: at each Obsidian/plugin start, if `fullEvery` has elapsed since the last successful full (or none), schedule one full after `startupDelaySeconds`. With 1 day this means “if no full has run today, catch it up after startup delay”; today's completed full makes a later same-day restart skip. Startup-driven only; pending timer is in-memory and cancelled by pause.
+- **Incrementals counted from each full:** `incrementalEvery` uses minute/hour/day unit values; due slots are `lastFullSuccessAt + k × incrementalEvery`, not previous incremental completion time. The next full takes priority. Validation rejects incremental interval greater than full interval.
+- **Unit dropdowns:** all full/incremental intervals are numeric input + minute/hour/day list. Startup delay remains seconds as previously requested.
+- **Migration:** v0.5 schedules normalize to the new shape (`dailyFull`/`runFullOnStartup`/`fullEveryDays`/`incrementalMinutes`), with runtime `scheduleModelVersion=2` and one fresh grace/anchor. Saving never starts a backup.
+
+### Chinese / English interface
+
+- Added persisted `language: "zh" | "en"` in plugin settings. Settings hero has an interface-language selector (简体中文 / English) and re-renders immediately.
+- English dictionary/localizer covers dashboard, plan editor, backup and restore dialogs, progress overlay, status and schedule formatting; dynamic messages use `tr(zh,en)`.
+- The important disclaimer now has a complete English version, plus English profile/status/time descriptions and major notices.
+- Manifest description remains bilingual as supplied earlier; README includes Chinese/English descriptions and keywords.
+
+### Tests
+
+- 47 tests across ten files: anchored interval grid/catch-up, startup-check due only after elapsed interval, incremental anchored to each full, invalid incremental>full, migration defaults, i18n/English disclaimer/language persistence.
+
+## 0.5.0 — 2026-12-19 (MVP candidate, unreleased)
+
+### Added / Changed
+
+- **Compact numeric backup folder names:** `YYYYMMDDHHmmssSSS_全量` / `_增量`, e.g. `20261219172820123_全量`. This follows the supplied example `20261219172820XX_全量` (20261219 = 19 Dec 2026) and keeps the previously required full millisecond precision in place of the XX placeholder. The compact `YYYYMMDD` date convention is also applied to the default plan name (`知识库备份 20261219`), UI date-time display (`YYYYMMDD HH:mm:ss`), verification notices, and default restore-folder suffix (`YYYYMMDDHHmmss`). Note: the messages wrote “YYYYDDMM”, but that would contradict the concrete example and produce 20261912 for 19 Dec 2026; implementation uses the example’s year-month-day order. If year-day-month is truly intended, change `formatDateYmd`/`makeBackupFolderName` only.
+- **Top-right floating progress percentage:** during backup, verify, or restore, `BackupProgressOverlay` appends a compact fixed card to `document.body` showing task title, large percent, progress bar, phase, processed/total count, and current path. It remains visible after closing SnapVault settings or switching views; shows 100% briefly on success then hides, hides on failure/cancel, and is removed on unload. Phase-weighted 0–100 mapping (preparing 2, scanning/uploading 5–84, sealing 88, readable publishing 90–97, cleaning 98, done 100; verify/restore ratio×100).
+- **Full-only strategy with configurable days.** Plan schedule now supports `strategy: "full-only"` with `fullEveryDays` 1–3650. It never schedules increments, and manual backup shows only the full option. Hybrid daily-full+increment remains default. Post-save grace uses days for full-only, minutes otherwise.
+- **Startup full backup option.** `runFullOnStartup` + `startupDelaySeconds` (1–86400, default 10) per plan: after every Obsidian app start/plugin load, an enabled plan runs one full backup X seconds later, even if post-save grace is active. In-memory one-shot scheduler wakes early for it; disabling the plan before due cancels that session’s startup task. It is not queued repeatedly.
+- **Add/Edit plan dialog redesigned for breathing room:** wider modal (860px/96vw, max 90vh scroll), single-column label-above-control rows, full-width inputs/dropdowns, explicit overflow/white-space overrides so long Chinese descriptions and placeholders never clip, grouped card sections and new schedule visibility controls. Changed target wording to “备份到的目标文件夹”.
+- **Bilingual plugin description** in manifest (plain-text Chinese + English) and README. Package keywords include 备份、全量、自定义、本地目录、远程OSS目录 plus English terms. Settings hero shows both descriptions.
+- Full-only/startup scheduler tests, date-format assertions, progress mapping tests, description/keyword tests. 44 tests across nine files.
+
+## 0.4.0 — 2026-12-19 (MVP candidate, unreleased)
+
+### Fixed / Changed
+
+- **Saving never runs or prompts a backup.** Removed the automatic “立即备份” dialog after saving a new plan. Saving/editing any plan (including an already-overdue plan with history) postpones its next automatic run to at least one interval from save time. The user must explicitly press “立即备份…” on the card and confirm the mode picker. One-time `saveGraceVersion=2` migration protects upgraded overdue runtime states.
+- **Backup editor redesigned.** The Add/Edit plan dialog now has a branded header and six grouped card sections (Basic info, Backup destination, Backup content, Schedule, Retention & cleanup), iconography, concise hints, compact warning, status/footer and consistent buttons.
+- **Exact wording change:** “本地文件夹” / earlier “备份到的目标目录” → **“备份到的目标文件夹”** in the plan editor, target display, validation messages, local target description and docs.
+- **Prevents old bundled copies from writing back into backups.** The settings profile now excludes `.obsidian/plugins/snapvault-backup/**` and legacy `.obsidian/plugins/snapvault/**` (own plugin code/config) so opening an old backup copy as a vault cannot run SnapVault from inside the backup and overwrite the real backup target.
+- Guidance added for the earlier symptom “no .md files saved”: it was caused by working in a backup copy (`…\MyObsidian-backups\tmp`) that still contained SnapVault 0.1.0, not the real `MyObsidian` vault running 0.3.0; the old copy kept writing legacy `vs-*` objects. Use the real vault with an empty/new destination folder and verify timestamp folders appear under the new version.
+
+## 0.3.0 — 2026-12-19 (MVP candidate, unreleased)
+
+### Added / Changed
+
+- **Commercial-grade settings dashboard.** New gradient brand hero, version badge, three live summary tiles (enabled plans, latest successful backup, running health), structured plan cards with icons/status pills/metadata chips/state panel, grouped primary/secondary/ghost/danger actions, redesigned empty state, three informational cards, privacy block and refined donation card.
+- **Prominent disclaimer.** A clearly visible “严正声明” card states that SnapVault is not an official Obsidian backup plugin, that version differences may cause backup errors, and that users must maintain their own backups and verify restores. Mirrored in README/Chinese guide.
+- **Default plan name** is now `知识库备份 YYYY-MM-DD` using the local date.
+- **Label changed** from “本地文件夹” to “备份到的目标文件夹” in the plan editor, target display, validation wording, and connected-target description.
+- **Timestamped readable backup folders.** Every successful backup publishes a complete readable folder directly under the chosen destination, named local time with milliseconds + type, e.g. `2026-12-19_16-58-03.427_全量` or `_增量`. Older folders are immutable point-in-time copies. Default contains the complete original `.md` source tree; `all` copies every selected file; `off` disables new visible folders. Visible folders contain only user files — no manifests, hashes, state or other internal files.
+- **Internal namespace.** Checksummed manifests, objects and trash now live under dot-prefixed `.snapvault/<backup-set-id>/`, never mixed into readable folders or shown in SnapVault lists. Retention deletes expired snapshots' readable folders too (idempotent retry), while internal trash/GC grace rules remain. Publish failures remove only the partial new folder and never invalidate the committed checksummed recovery point.
+- **Manual backup flow de-confused.** Plan cards no longer expose direct “全量备份/增量备份” action buttons. **立即备份…** opens a mode picker where Full and Incremental are radio-style options with descriptions; nothing starts until “确定并立即备份”. A successful new-plan save opens that prompt only after confirmation. Saving a new/enabled plan no longer auto-runs instantly: first automatic run waits at least one interval (`firstBackupAfter`), while manual backup remains available immediately; success clears the grace.
+- Manifest v1 now includes a validated `backupFolderName`; 0.2 `readableMirror` config migrates to `readableBackups` on load. This is an unreleased test-build layout change: old internal `vs-*` folders from 0.1/0.2 are not migrated automatically.
+- 40 automated tests across eight files.
+
+## 0.2.0 — 2026-12-19 (MVP candidate, unreleased)
+
+### Added
+
+- **Readable Markdown source mirror.** An optional extra copy below `<backup-set>/mirror/latest/` keeps the latest snapshot's original `.md` files with their original relative paths and `.md` extension, so notes can be opened/copied directly from OSS or a local folder without restoring first. Default: Markdown notes only; `all` also mirrors attachments; `off` disables updates.
+- Mirror reconciliation after each successful backup: changed/new `.md` files are written from verified snapshot objects, unchanged files are reused, deleted/renamed-away paths are removed, and stale mode leftovers/orphans are cleaned only inside SnapVault's own mirror prefix. `mirror/state.json` is written last; lost state or damaged mirror content self-heals on the next successful backup.
+- Separate mirror status/error reporting and a deep progress phase (`mirroring`). Mirror failures are warnings and never invalidate an already committed recovery point; the next backup retries reconciliation.
+
+### Clarified
+
+- Versioned objects have always stored each file's complete original bytes, one object per file; Markdown was never cut into chunks or converted. The hash/extension-less object names are a content-addressed storage layer. The readable mirror is an additional convenience layer; snapshots remain the authoritative versioned backup and restore source.
+- 38 automated tests (one new end-to-end readable-mirror test covering source paths/bytes, changed/deleted/renamed notes, mode switches, damaged mirror and lost state).
+
+## 0.1.0 — 2026-12-19 (MVP candidate, unreleased)
+
+Initial implementation from the confirmed 1.0 scope.
+
+### Added
+
+- Desktop-only Obsidian plugin with settings UI, plan editor, restore dialog, confirmations, and command-palette “back up all enabled plans”.
+- Complete snapshot manifests with canonical checksum, content-addressed SHA-256 objects, deduplication, full/incremental modes, and manifest-last commits.
+- Local directory target with atomic writes and put-if-absent semantics.
+- Native Alibaba Cloud OSS target (Signature V1, Content-MD5, pagination, prefix discovery, conditional put, error mapping) using Obsidian `requestUrl`.
+- Obsidian `SecretStorage` credentials per plan; local device state stored outside the vault.
+- Serialized scheduler: daily full, configurable incremental interval, catch-up coalescing, bounded retry backoff, pause/resume.
+- Safe retention with minimum kept points, trash manifests, reference-protected objects, GC tombstones, grace period, and corrupt-manifest abort.
+- Restore to a new/empty folder outside the vault, selected-path restore, staging, SHA-256/size verification, no overwrite of non-empty destinations.
+- Deep verification that downloads and hashes every unique object.
+- Plugin identity renamed from the working title to **SnapVault** (`snapvault-backup`), including manifest/UI text, local state directories, SecretStorage IDs, compact format identifiers and CSS class names. There was no released data to migrate.
+- Free-forever positioning; optional static “请作者喝杯咖啡 ☕” WeChat Pay QR card at the bottom of the settings page. The supplied PNG is embedded unchanged, requires no network or payment integration, and unlocks nothing.
+- Privacy, security, architecture, OSS policy, Chinese user guide, release checklist.
+- 37 automated tests covering engine, local integration, failure injection, retention, OSS signer/transport, schedule, settings, credential wrapper, local state, plugin runtime orchestration, and donation-image integrity.
+
+### Explicit limitations
+
+- No end-to-end encryption in 1.0.
+- No Baidu Netdisk adapter yet.
+- Desktop only; automatic backups only while Obsidian is open.
+- No in-place restore, no mobile, no standalone CLI restore.
+- Whole-file memory upload; no multipart yet.
+- Not yet live-tested against a real OSS bucket or inside an Obsidian GUI session.

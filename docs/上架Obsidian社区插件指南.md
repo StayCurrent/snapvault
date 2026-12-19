@@ -1,0 +1,206 @@
+# SnapVault 上架 Obsidian 社区目录：0.6.1 完整提交指引
+
+> 核对日期：2026-12-19。流程依据 Obsidian 官方开发者文档当时版本；提交前可再次打开文末官方链接确认。
+>
+> 本文假设你已经注册 GitHub 与 Obsidian Community 账号，但还不熟悉要上传哪些文件、怎样创建仓库、Release 和提交。照着做即可。你不需要把 GitHub 密码、Obsidian 密码、OSS AccessKey 或令牌发给任何人。
+
+## 0. 先看现状：已经改好什么，下一步做什么
+
+SnapVault **0.6.1** 已针对 Obsidian 社区目录规则更新：
+
+- `manifest.json` 的 `description` 已改为 **226 个 ASCII 字符的单行英文描述**（上限 250），以句号结尾。完整中文、英文描述和关键词保留在 README 与设置页，不再塞进 manifest。
+- 已从插件源码、样式、翻译、产物中移除旧版**应用内微信收款二维码/捐赠卡片**与二维码 PNG；0.6.1 没有广告、付费档位、支付流程、赞助或应用内捐赠提示，也没有 manifest `fundingUrl`。原因是官方提交要求财务支持应通过 `fundingUrl` 链接公开服务，个人微信收款码不符合这种呈现。
+- `id` 仍是 `snapvault-backup`，不含 `obsidian`，`isDesktopOnly: true`；`version` 为 `0.6.1`；根目录有 MIT `LICENSE`、README、manifest。
+- 类型检查、生产构建与 **47 项自动化测试（10 个测试文件）**通过；已检查新 `main.js` 不含旧捐赠文案/二维码。
+- 新的本地发布包是 `release/snapvault-0.6.1-obsidian-plugin-only.zip` 与完整包 `release/snapvault-0.6.1.zip`。
+- 准备了只含应该上传到 GitHub 源码仓库的压缩包：`release/snapvault-0.6.1-github-source.zip`。
+
+还需你本人完成（我没有你的 GitHub 登录态，不能替你点击）：
+
+1. 新建公开 GitHub 仓库并上传/推送**源码**。
+2. 在该仓库创建 tag 为 **`0.6.1`** 的 GitHub Release，并上传**三个构建附件**。
+3. 登录 community.obsidian.md，关联 GitHub，New plugin 填仓库 URL，提交。
+
+### 上架前的最后质量检查（强烈建议）
+
+自动审查主要检查格式、安全、政策。自动化测试不能证明真实阿里云 OSS 和真实 Obsidian 界面已完全正常。当前真实 OSS 联调及真实 Obsidian 点击/视觉测试仍需你完成：
+
+- [ ] 在一份**测试知识库**安装 0.6.1：应只有 main.js、manifest.json、styles.css 三个文件；重载。检查中文/English 切换、严正声明英文、排版没有截断、进度浮窗、右上角。
+- [ ] 本地目标：分别测试“仅全量”“全量+定时增量”、按周期/启动后检查、分钟/小时/天、保存不自动备份、手动全量与增量、验证、恢复到外部新文件夹。
+- [ ] 真实私有 OSS 测试：Test connection → 首次全量 → 改笔记 → 增量 → 验证 → 恢复到新文件夹 → 保留清理。不要用唯一重要笔记库做第一次测试。
+- [ ] 确认没有在公开仓库放真实 Bucket 凭据、AccessKey、个人笔记、带真实路径/笔记内容的截图或本机状态文件。
+
+这属于发布质量责任，不是让你伪造结果。README 当前仍诚实标注真实 OSS 和真实 Obsidian UI 验证未在本开发环境完成；你做完真实测试后再把状态更新为你的实际结果。若只是先提交审核，也可保持诚实说明。
+
+## 1. 你要上传的三类东西（区别很重要）
+
+| 用途 | 具体内容 | 上传位置 |
+|---|---|---|
+| GitHub 源码仓库 | README.md、LICENSE、manifest.json、源码 `src/`、测试 `tests/`、文档 `docs/`、PRIVACY.md、SECURITY.md、CHANGELOG.md、package.json、package-lock.json、tsconfig.json、vitest.config.ts、esbuild.config.mjs、`.gitignore`、`.github/` | GitHub 仓库默认分支 `main` 的文件树 |
+| GitHub Release 附件 | 构建产物 `main.js`、`manifest.json`、`styles.css` | GitHub 仓库右侧 Releases 的**单独三个附件** |
+| 给社区目录提交的入口 | 你的公开 GitHub 仓库 URL | community.obsidian.md → Plugins → New plugin |
+
+**不要上传到 GitHub 源码里的本地内容：**
+
+- `node_modules/`：依赖缓存，很大，`npm ci` 可重建；`.gitignore` 已忽略。
+- `dist/` 中旧预览文件、`test-output/`、`release/` 中的 zip 归档：不是源码，不必放进源码提交；避免把旧版本/个人测试产物一起公开。
+- AccessKey、Secret、`.env`、本机 `state.json`、真实笔记、用户配置、日志、你的 OneDrive 路径截图。
+- `main.js` 已在 `.gitignore` 中，可不上传到源码树；但**必须**作为 Release 附件上传。`styles.css` 也在 Release 附件中，否则用户安装后无样式。
+
+`manifest.json` 在两个位置都需要：源码仓库根目录一份（目录在提交时读取 HEAD 的 manifest），Release 附件一份。它们必须内容一致，都是版本 `0.6.1`。
+
+## 2. 第一步：创建 GitHub 仓库并推送源码
+
+### 2.1 先解压准备好的源码包
+
+完整项目目录或 `release/snapvault-0.6.1-github-source.zip` 都可以。为减少把 `node_modules`/release 归档误传的风险，推荐使用源码包：
+
+1. 在 Windows 资源管理器打开本次交付的 `snapvault\release`。
+2. 找到 `snapvault-0.6.1-github-source.zip`，右键“全部解压缩”到一个**单独的空文件夹**，例如：
+
+   ```text
+   C:\Users\你的Windows用户名\Documents\snapvault-github
+   ```
+
+3. 打开该文件夹，应直接看到 `README.md`、`LICENSE`、`manifest.json`、`src`、`docs`、`.github` 等；不要再套一层多余目录作为仓库根。
+
+如果你选择直接用正在开发的 `snapvault` 项目目录，也可以，但 `.gitignore` 没忽略 `release/` 等目录时请逐项 `git status` 核对，不要把旧 zip 一起提交。**下面以解压后的干净源码目录为例。**
+
+### 2.2 创建 GitHub 空公开仓库
+
+1. 浏览器打开 [github.com/new](https://github.com/new)。
+2. Repository name：例如 `snapvault-obsidian`（可自取，只要 URL 你喜欢）。
+3. 选择 **Public**。官方审核必须能读取源码，Private 不行。
+4. **不要**勾选 “Add a README file”、`.gitignore` 模板或 license；我们已有文件，空仓库最好推送。
+5. 点 **Create repository**。
+6. 新仓库页面会显示远程 URL，类似 `https://github.com/你的账号/你的仓库名.git`，复制它。
+
+### 2.3 在解压目录推送（Git 已安装）
+
+在解压目录空白处按住 Shift 右键，选择“在此处打开 PowerShell 窗口”或在 PowerShell 中 `cd` 到该目录。依次执行：
+
+```powershell
+git --version
+git config --global user.name "你的 GitHub 显示名"
+git config --global user.email "你的 GitHub 注册邮箱"
+git init -b main
+git add .
+git status
+```
+
+`git status` 应只显示本项目源码、测试、文档，没有 `node_modules`、`release/*.zip`、`.env` 或其他个人文件。确认后：
+
+```powershell
+git commit -m "Initial SnapVault 0.6.1 source"
+git remote add origin https://github.com/<你的GitHub账号>/<你的仓库名>.git
+git push -u origin main
+```
+
+把 `<...>` 换成真实账号/仓库名。首次 push 可能弹出浏览器 GitHub 登录或 Git Credential Manager 授权，登录你自己的账号并允许即可；不要把密码/验证码发给别人。若提示 `remote origin already exists`，可先 `git remote set-url origin <你的URL>`。
+
+如果 PowerShell 里没有 `git`，安装 [Git for Windows](https://git-scm.com/download/win) 后重开窗口。也可用 GitHub Desktop：File → Add local repository 选解压目录 → Publish repository → 确认 Public、不要勾选 Keep this code private。
+
+### 2.4 在 GitHub 网页核对源码
+
+刷新你的仓库页面：
+
+- 页面顶部标记为 Public；
+- 默认分支 main 根目录能看到 README.md（应自动显示说明）、LICENSE、manifest.json、src/、docs/ 等；
+- 打开 `manifest.json`，`"version"` 是 `"0.6.1"`，`description` 是单行英文 ≤250，`"fundingUrl"` 不存在。
+- 没有 AccessKey、真实笔记、`node_modules`、`release/` 大归档等意外内容。
+
+若忘记把 `.github` 隐藏目录放上去，不影响首次基本提交，但建议保留 CI 配置。源码包已包含它；GitHub 网页拖拽有时忽略点开头目录。
+
+## 3. 第二步：创建 GitHub Release（0.6.1）
+
+官方安装器不是下载你的 zip 包，而是从与你 manifest 版本相同的 GitHub Release 下载三个指定文件名。**tag 必须完全等于 `0.6.1`，不要写成 `v0.6.1`。**
+
+### 3.1 先确认三个本地附件
+
+在开发项目根目录已有构建好的三个文件：
+
+- `snapvault\main.js`：约 232 KiB（241,889 字节），第一行以 `/* SnapVault 0.6.1 - ... */` 开头；
+- `snapvault\manifest.json`：version `0.6.1`，description 226 字符；
+- `snapvault\styles.css`：约 30 KB（30,928 字节）。
+
+最省事：打开 `snapvault\release`，把 `snapvault-0.6.1-obsidian-plugin-only.zip` 解压到单独文件夹，里面正好是这三个文件；上传时从解压目录分别选三个文件。或者直接用原项目根目录的三个文件。
+
+如果自己重新构建，须在项目目录用 Node 24 运行 `npm test`、`npm run build`；当前环境构建产物已验证。**不要手动打开/格式化 manifest，也不要重命名附件。**
+
+### 3.2 创建并发布 Release（网页版）
+
+1. 打开你的 GitHub 仓库 → 右侧 **Releases** → **Draft a new release**（或 Releases → Create a new release）。
+2. 点 **Choose a tag**，输入 `0.6.1`，选择 **Create new tag: 0.6.1 on publish**（或 existing tag 若已建）。
+3. Target 选 `main`。
+4. Release title：`SnapVault 0.6.1`（可自定）。
+5. Release notes 可粘贴以下简短中英文（可加你自己的测试结果，但不要夸大）：
+
+   ```text
+   SnapVault 0.6.1
+
+   Scheduled full or full + timed incremental backups for Obsidian, to local folders or Alibaba Cloud OSS. Includes readable Markdown backups, verification, safe restore to a new folder, automatic retention cleanup, progress display, and Chinese/English UI.
+
+   This release removes the in-app donation QR for community-directory compliance and uses a concise marketplace-compliant manifest description.
+   ```
+
+6. 找到 “Attach binaries by dropping them here or selecting them.”，选择/拖入三个文件，文件名必须分别是：
+   - `main.js`
+   - `manifest.json`
+   - `styles.css`
+
+   等三个附件上传进度都完成。可额外再附 `snapvault-0.6.1.zip`（可选），但不能用它替代三个独立附件。
+7. 确认没有勾选“Set as a pre-release”/Draft。点击 **Publish release**。
+8. 发布后刷新 Releases 页面：应有 tag `0.6.1`、Latest 标记、三个 assets。点开 `manifest.json` 附件确认 version 0.6.1；不要只看 zip。
+
+### 3.3 如果 tag/Release 出了错
+
+- 附件少了或传错：在本次尚未被目录提交/下载前，可以编辑该 Release 重新上传正确附件。不要上传错误版本号。
+- 如果网页误建了旧 tag，先修正 Tag/Release；不要同时保留一个错误 tag 干扰自动审查。
+- 以后升级到 0.6.2：先更新仓库 manifest/package 版本并提交，重新构建 main.js/styles.css，再创建 tag `0.6.2` 的新 Release 上传附件。不要重复用 0.6.1 tag 放不同内容。
+
+## 4. 第三步：在 community.obsidian.md 正式提交
+
+这是新的官方社区目录入口；**不需要**去 obsidian-releases 仓库编辑 `community-plugins.json` 或提 PR（旧教程才那样做）。
+
+1. 打开 [community.obsidian.md](https://community.obsidian.md)，用你的 Obsidian Community 账号登录。若页面要求邮箱验证，先完成。
+2. 在 Profile 找到 GitHub → **Connect**，用浏览器登录并授权。它只需要读取你的公开 GitHub 信息，用来确认你拥有要提交的仓库。未连接无法提交。
+3. 补全个人资料可选：Username（小写字母/数字/连字符）、显示名、简介；不必公开私人信息。
+4. 左侧 **Plugins** → **New plugin**。
+5. 表单：
+   - **GitHub repository URL**：填 `https://github.com/<你的账号>/<仓库名>`（网页地址，通常末尾没有 `.git`）。
+   - **Owner**：选择你自己，或你所属组织（本指南先选自自己）。
+6. 阅读并勾选同意 Developer policies 的确认；确认你会维护插件，无法维护时移除或转交。
+7. 点击 **Submit**。
+8. 提交后目录会处理默认分支 HEAD 的 `manifest.json` 并自动审查。留意注册邮箱和目录通知（可在 Profile 启用 Action required notifications）；按页面提示修正。
+
+### 审核反馈怎么处理
+
+- 如果是仓库 URL、标签、README、缺失资产等可修正问题：改对应内容。若改了插件代码/版本号，必须升到新的 `x.y.z`（如 `0.6.2`），重新跑测试/构建/推送，并创建匹配的新 GitHub Release；只改说明或上传漏掉的 0.6.1 附件时不要乱升版本。
+- 如果是描述、隐私披露或内嵌捐赠等政策问题：按官方意见修正；我们已在0.6.1移除旧微信 QR。不要只删除提示而保留问题内容。
+- 自动审查无错误后，仍需等待目录发布/审核。**提交不等于已上架**，不要在通过前对外宣称“Obsidian 官方认证”。
+- 首次收录后，后续更新不需要再次 New plugin；更新 manifest 版本 + 新 GitHub Release 三附件即可。
+
+## 5. 最简单的一条龙顺序
+
+1. 把 `snapvault-0.6.1-github-source.zip` 解压到空目录。
+2. GitHub 网页 New public repository，不初始化文件。
+3. 在解压目录执行 `git init -b main` → `git add .` → `git commit` → `git remote add origin 你的URL` → `git push -u origin main`。
+4. 确认 GitHub 页面根目录 README/LICENSE/manifest 正确、仓库 Public。
+5. GitHub 仓库 Releases → Draft new release → tag `0.6.1` → 上传根目录三个文件 `main.js` `manifest.json` `styles.css` → Publish。
+6. community.obsidian.md 登录 → 关联 GitHub → Plugins → New plugin → 填仓库网页 URL → 提交。
+7. 关注邮箱/目录反馈，按提示修复；通过后在另一台干净 Obsidian 的社区插件市场搜索 SnapVault 安装验证。
+
+## 6. 官方参考（提交前可再核对）
+
+- [Submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin)：公开 GitHub 仓库、Release tag=manifest version、上传 main.js/manifest.json/styles.css、community.obsidian.md 提交。
+- [Set up and claim](https://docs.obsidian.md/community-directory/set-up-and-claim)：登录、Connect GitHub、New plugin 填表。
+- [Submission requirements for plugins](https://docs.obsidian.md/community-directory/submission-requirements-for-plugins)：description ≤250 字符、句号结尾、fundingUrl 规则、桌面 API 必须 isDesktopOnly。
+- [Developer policies](https://docs.obsidian.md/community-directory/developer-policies)：禁止混淆/遥测/自更新/动态广告，披露网络与外部路径用途，LICENSE/版权。
+- [Plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines)：清理资源、UI 文案、避免不安全 innerHTML、样式使用 CSS 等。
+- [Manifest reference](https://docs.obsidian.md/Manifest)
+
+## 7. 本次已由我完成的改动与未代做的事
+
+已完成：manifest 描述合规、移除应用内二维码捐赠、源码/文案/样式/测试/文档同步、版本0.6.1、重新构建、47项自动化测试通过、新发布 zip 与源码 zip。
+
+未代做：没有登录你的 GitHub/Obsidian Community 账号；没有替你创建仓库、提交 commit/push、创建 Release、点 Submit；没有完成真实 OSS 和真实 Obsidian UI 的手动测试。这些是你提交前/提交时要亲自核对和操作的步骤。若 GitHub 页面、命令报错或审核返回具体英文提示，把报错截图/文本贴回来即可继续逐项处理。
