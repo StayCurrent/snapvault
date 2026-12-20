@@ -59,30 +59,36 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
+  row-gap: 12px;
 }
 
-.snapvault-logo {
+/* Keep this class distinct from the custom icon id "snapvault-logo":
+   Obsidian adds the icon id as a class on the SVG itself. */
+.snapvault-brand-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-  border-radius: 16px;
-  color: #a7f3d0;
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 17px;
+  color: #d5fff8;
+  background:
+    radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.22), transparent 48%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.055));
+  border: 1px solid rgba(204, 251, 241, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 20px rgba(2, 28, 32, 0.2);
 }
 
-.snapvault-logo svg {
-  width: 28px;
-  height: 28px;
-  stroke-width: 1.8;
+.snapvault-brand-logo svg {
+  width: 36px;
+  height: 36px;
+  color: inherit;
 }
 
 .snapvault-brand-copy {
+  flex: 1 1 260px;
   min-width: 0;
 }
 
@@ -112,6 +118,20 @@
   background-color: rgba(8, 47, 52, 0.7);
   border-color: rgba(204, 251, 241, 0.32);
   font-size: 0.72rem;
+}
+
+/* Native select popups do not inherit a usable contrast pair from the dark
+   hero. Without explicit option colors the list renders as a white blank
+   panel (white text on the system-white popup) while switching languages. */
+.snapvault-language-picker select.snapvault-language-select option {
+  color: #102a2e;
+  background-color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.snapvault-language-picker select.snapvault-language-select option:checked {
+  color: #064e3b;
+  background-color: #ccfbf1;
 }
 
 .snapvault-eyebrow {
@@ -441,45 +461,76 @@
 .snapvault-plan-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--sv-accent) 24%, var(--sv-border));
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--sv-accent) 10%, transparent), transparent 29%),
+    color-mix(in srgb, var(--background-secondary) 80%, var(--background-primary));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .snapvault-card {
-  padding: 18px 20px 14px;
-  border: 1px solid var(--sv-border);
-  border-radius: 18px;
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sv-accent) 27%, var(--sv-border));
+  border-left: 4px solid var(--sv-accent);
+  border-radius: 14px;
   background: var(--background-primary);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.055);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .snapvault-card:hover {
-  border-color: color-mix(in srgb, var(--sv-accent) 34%, var(--sv-border));
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.075);
+  border-color: color-mix(in srgb, var(--sv-accent) 50%, var(--sv-border));
+  border-left-color: var(--sv-accent);
+  box-shadow: 0 7px 18px rgba(15, 23, 42, 0.08);
+}
+
+.snapvault-plan-card.is-expanded {
+  border-color: color-mix(in srgb, var(--sv-accent) 48%, var(--sv-border));
+  border-left-color: var(--sv-accent-strong);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.095);
 }
 
 .snapvault-plan-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+  padding: 11px 13px;
+  border-radius: 0;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+
+.snapvault-plan-toggle:hover {
+  background: color-mix(in srgb, var(--sv-accent) 6%, var(--background-primary));
+}
+
+.snapvault-plan-toggle:focus-visible {
+  outline: 2px solid var(--sv-accent);
+  outline-offset: -3px;
 }
 
 .snapvault-plan-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
   color: var(--sv-accent-strong);
   background: linear-gradient(145deg, color-mix(in srgb, var(--sv-accent) 18%, transparent), var(--sv-accent-soft));
   border: 1px solid color-mix(in srgb, var(--sv-accent) 18%, transparent);
 }
 
 .snapvault-plan-icon svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
   stroke-width: 1.9;
 }
 
@@ -496,11 +547,63 @@
 }
 
 .snapvault-card-title {
-  font-size: 1.03rem;
+  font-size: 1rem;
   font-weight: 720;
   letter-spacing: -0.012em;
   overflow-wrap: anywhere;
   color: var(--text-normal);
+}
+
+.snapvault-plan-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--sv-muted);
+  background: color-mix(in srgb, var(--background-secondary) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sv-border) 68%, transparent);
+  font-size: 0.68rem;
+  font-weight: 640;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.snapvault-plan-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.snapvault-plan-chevron svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+.snapvault-plan-card.is-expanded .snapvault-plan-disclosure {
+  color: var(--sv-accent-strong);
+  background: var(--sv-accent-soft);
+  border-color: color-mix(in srgb, var(--sv-accent) 25%, transparent);
+}
+
+.snapvault-plan-details {
+  display: none;
+  padding: 0 15px 13px;
+  border-top: 1px solid color-mix(in srgb, var(--sv-accent) 14%, var(--sv-border));
+}
+
+.snapvault-plan-card.is-expanded .snapvault-plan-details {
+  display: block;
+  animation: snapvault-details-in 150ms ease-out;
+}
+
+@keyframes snapvault-details-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .snapvault-badge {
@@ -662,11 +765,22 @@
 }
 
 .snapvault-target {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--sv-muted);
   font-family: var(--font-monospace);
-  font-size: 0.75rem;
-  line-height: 1.5;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.snapvault-plan-card:not(.is-expanded) .snapvault-target {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snapvault-plan-card.is-expanded .snapvault-target {
   overflow-wrap: anywhere;
 }
 
@@ -1390,8 +1504,22 @@
     flex-direction: column;
   }
 
-  .snapvault-card {
-    padding: 15px;
+  .snapvault-plan-list {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .snapvault-plan-header {
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .snapvault-plan-disclosure-label {
+    display: none;
+  }
+
+  .snapvault-plan-details {
+    padding: 0 11px 12px;
   }
 
   .snapvault-card-footer {

@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.6 — 2026-12-20 (ribbon icon root cause + compact accordion plans)
+
+### Fixed
+
+- **Ribbon icon washed-out/transparent root cause:** Obsidian assigns a custom icon's ID (`snapvault-logo`) as a CSS class on the generated SVG. Our hero container used the same `.snapvault-logo` class, so its mint color, border, background, fixed 52px size and shadow were applied directly to the ribbon glyph. Renamed the hero container to `.snapvault-brand-logo`; no CSS targets the custom icon class now, so the filled upward-arrow-in-shield inherits Obsidian's normal theme-aware ribbon color and 16px icon sizing. The hero mark now sits in a coordinated 58px glass medallion with a 36px glyph, soft gradient and inset highlight matching the teal hero.
+
+### Changed
+
+- **Backup plans are visually distinct and compact.** The plan list now sits in a tinted, bordered teal-accent panel; each plan card has a teal left accent, stronger border/shadow and compact 60px summary row showing icon, name, status badge, target and a Details chevron.
+- **Accordion details:** chips, full status/runtime lines, verification/retention info, errors and all action buttons are hidden by default. Click the plan header or focus it and press Enter/Space to expand/collapse; only one plan stays open at a time. Keyboard focus outline and `aria-expanded`/`aria-controls` are provided. Live progress/status updates continue to target the existing elements while collapsed; active state remains visible via the status badge.
+- Updated English/Chinese section hint. Tests: 52 across eleven files (two new settings layout tests for CSS class isolation and collapsed/expanded behavior).
+
+## 0.6.5 — 2026-12-20 (logo visibility + language picker fixes)
+
+### Fixed
+
+- **Ribbon/hero logo could appear blank or transparent.** The custom monochrome SVG previously depended on stroke-only outline attributes. It now uses solid filled geometry with explicit `fill="currentColor"` (shield ring via even-odd, filled upward arrow head and rounded shaft). This renders in Obsidian custom-icon consumers that ignore/reset stroke presentation attributes, while still adapting to light/dark themes. Brand PNG/SVG artwork is unchanged.
+- **Chinese/English switch showed a white blank native dropdown.** The dark hero select inherited pale text into the system-white option popup. Options now set explicit dark text on white and a mint checked state; the select blurs before the asynchronous language persist + re-render so the native popup closes cleanly.
+- Regression assertions updated for filled logo geometry and explicit language-option contrast. Version 0.6.5; still 50 tests across ten files.
+
+## 0.6.4 — 2026-12-20 (brand mark + ribbon shortcut)
+
+### Added
+
+- **SnapVault logo:** a bright upward backup arrow protected inside a shield, set on a deep teal rounded tile with transparent corners. Brand artwork lives in `assets/`: `snapvault-logo.svg` (editable 512 unit vector master), `snapvault-logo-1024.png`, `snapvault-logo-512.png`, and canonical `snapvault-logo.png`; README displays the mark.
+- **Left ribbon access:** `onload` registers a theme-aware monochrome `snapvault-logo` via Obsidian `addIcon` and adds it with `addRibbonIcon`; clicking opens SnapVault settings. The settings hero now uses the same custom mark instead of the generic Lucide shield. Ribbon lifecycle is plugin-managed; users may reorder/hide it through Obsidian and still use Settings/commands.
+- Added English/Chinese ribbon tooltip and fallback notice. Community-directory listing artwork is uploaded separately under Manage entry → Edit listing (not a manifest field).
+- Tests: 50 across ten files, adding logo asset dimensions/RGBA format, custom `currentColor` SVG, and ribbon registration checks.
+
 ## 0.6.3 — 2026-12-19 (storage-saving readable modes)
 
 ### Added
