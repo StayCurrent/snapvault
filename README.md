@@ -9,7 +9,7 @@ SnapVault creates scheduled snapshots of your vault in a folder you choose or in
 ### Plugin description / 插件描述
 
 <p align="center">
-  <img src="assets/snap1.png" width="100%" height="100%" alt="SnapVault logo: an upward backup arrow inside a protective shield">
+  <img src="assets/snap1.png" width="100%" height="100%">
 </p>
 > **严正声明 / Important disclaimer:** SnapVault is **not** an official Obsidian backup plugin and has no affiliation, partnership, or endorsement from Obsidian. Version differences across Obsidian, operating systems, plugins, or cloud services can still cause backup or restore errors. You must keep your own day-to-day backup habits and periodically verify restore; do not rely on this plugin as your only safeguard against data loss.
 
