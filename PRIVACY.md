@@ -1,6 +1,6 @@
 # SnapVault Privacy Statement
 
-_Applies to SnapVault 1.0.0. Last updated: 2026-12-20._
+_Applies to SnapVault 1.0.1. Last updated: 2026-12-20._
 
 SnapVault is a local-first desktop plugin. The plugin authors do not operate a server and do not receive your vault, credentials, usage data, or crash reports.
 
@@ -26,13 +26,13 @@ While a backup/verification/restore task is running, SnapVault shows a local pro
 - SnapVault has **no telemetry, analytics, ads, crash reporting, remote code loading, author server, or self-updater**.
 - Obsidian's own software update and community-plugin delivery are not part of SnapVault and follow Obsidian's policies.
 
-Backups in 1.0.0 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
+Backups in 1.0.1 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
 
-## No payments or advertising
+## No payments or embedded advertising
 
-SnapVault is free. Since version 0.6.1, the plugin has not included the earlier in-plugin WeChat Pay QR donation card or bundled image. It contains no payment flow, in-app donation prompt, ads, sponsorships embedded in the plugin UI, or account requirement. There is nothing to purchase and no payment information is read, uploaded, or stored.
+SnapVault is free. Since version 0.6.1, the plugin has not included the earlier in-plugin WeChat Pay QR donation card or bundled image. It contains no payment flow, QR image, payment form, third-party ads, or account requirement. There is nothing to purchase and no payment information is read, uploaded, or stored.
 
-Version 1.0.0 lists an optional public support page through `manifest.json` (`fundingUrl`: `https://afdian.com/a/staycurrent`) and GitHub's `.github/FUNDING.yml`. The Obsidian community directory may display a funding link from that metadata. Clicking it opens Afdian in the browser; any payment is handled solely by Afdian and its payment providers under their terms. SnapVault does not embed a payment form, receive a payment callback, or know whether a user contributed.
+Version 1.0.1 lists an optional public support page through `manifest.json` (`fundingUrl`: `https://afdian.com/a/staycurrent`) and GitHub's `.github/FUNDING.yml`. The Obsidian community directory may display a funding link from that metadata. The plugin's main settings page also renders a clearly labelled optional “Buy the author a coffee” card containing an ordinary external link back to the same manifest `fundingUrl`; it does not embed Afdian content. Clicking it opens Afdian in the browser; any payment is handled solely by Afdian and its payment providers under their terms. SnapVault does not embed a payment form, receive a payment callback, or know whether a user contributed.
 
 ## Credentials and local state
 

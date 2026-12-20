@@ -1,6 +1,6 @@
 {
   "name": "snapvault-backup",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "SnapVault — 一款面向 Obsidian 库的定时备份插件 / a scheduled backup plugin for Obsidian vaults.",
   "license": "MIT",

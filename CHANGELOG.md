@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 — 2026-12-20 (homepage palette, form visibility, sponsor area)
+
+### Fixed
+
+- **Language selector no longer wraps in English:** visible English label shortened from “Interface language” to “Language”; picker is non-shrinking (`flex: 0 0 auto`), label/select/options are `white-space: nowrap`, and the native select min-width increased to 112px. The optgroup option contrast fix from 0.6.5 remains.
+- **Local target no longer shows OSS fields:** 0.6.7 changed target/schedule visibility to `.is-collapsed` classes, but the CSS only covered `.snapvault-form-subgroup`, not the target `.snapvault-form-group`. Added `.snapvault-form-group.is-collapsed { display:none }`; Local now shows only destination folder, OSS shows only its region/bucket/prefix/endpoint/credentials, and unselected schedule groups stay hidden too.
+
+### Changed
+
+- **No more deep-green homepage:** hero uses a neutral theme-aware light surface via Obsidian `--background-primary/--background-secondary` with a subtle cool-blue tint/border; removed all fixed dark-green background colors. Text/subtitle use theme variables, brand medallion is a small brand-colored tile, chips/toggles use theme surfaces.
+- **New backup plan CTA color separated:** `.snapvault-btn.is-primary.is-add-plan` (both normal and empty-state creation buttons) uses a vivid cobalt-blue gradient `#2563eb → #1d4ed8` instead of teal, clearly distinct from teal info/plan icons and existing teal primary actions.
+- **Main settings sponsor area:** `renderSponsorCard(page)` at the bottom of the main page renders a warm, clearly labelled optional “Buy the author a coffee / 请作者喝一杯咖啡” card only if manifest `fundingUrl` is a valid HTTPS URL. The button is an ordinary `<a target="_blank" rel="noopener noreferrer">` to the configured Afdian URL, with a “Voluntary · no features unlocked · no payment inside the plugin” note. No image/QR, iframe, payment form or payment data handling. README/Privacy/funding guide disclose this in-plugin static support link.
+- Version 1.0.1 across metadata/build/docs. Tests: 54 across eleven files, including no-wrap language picker, local/OSS collapse rule, blue CTA/neutral hero tokens, and compliant sponsor-card external-link checks.
+
 ## 1.0.0 — 2026-12-20 (first stable release candidate)
 
 ### Added

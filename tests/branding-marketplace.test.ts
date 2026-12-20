@@ -8,12 +8,12 @@ import { exists } from "./helpers";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("SnapVault identity and community-marketplace compliance", () => {
-  it("uses a short single-line manifest description and ships no in-app donation or funding solicitation", async () => {
+  it("uses a short single-line manifest description and only the approved external sponsorship link", async () => {
     const manifest = JSON.parse(await fs.readFile(path.join(root, "manifest.json"), "utf8")) as Record<string, unknown>;
     expect(manifest.name).toBe("SnapVault");
     expect(manifest.id).toBe("snapvault-backup");
     expect(manifest.isDesktopOnly).toBe(true);
-    expect(manifest.version).toBe("1.0.0");
+    expect(manifest.version).toBe("1.0.1");
     expect(typeof manifest.description).toBe("string");
     const description = manifest.description as string;
     expect(description.length).toBeLessThanOrEqual(250);
@@ -39,7 +39,11 @@ describe("SnapVault identity and community-marketplace compliance", () => {
     const settingsUi = await fs.readFile(path.join(root, "src", "ui", "settings-tab.ts"), "utf8");
     const i18n = await fs.readFile(path.join(root, "src", "i18n.ts"), "utf8");
     const css = await fs.readFile(path.join(root, "styles.css"), "utf8");
-    expect(settingsUi).not.toMatch(/DONATION_QR|请作者喝|微信支付|donate-wechat|fundingUrl/i);
+    expect(settingsUi).not.toMatch(/DONATION_QR|微信支付|donate-wechat|收款码/i);
+    // The optional main-page sponsor card reads manifest fundingUrl and opens a plain external link.
+    expect(settingsUi).toContain("getFundingUrl()");
+    expect(settingsUi).not.toContain("https://afdian.com/a/staycurrent");
+    expect(settingsUi).not.toMatch(/createEl\("img"|innerHTML|srcdoc/);
     expect(i18n).not.toMatch(/请作者喝|微信支付|微信扫一扫|WeChat Pay|donation QR/i);
     expect(css).not.toMatch(/snapvault-donate/);
     expect(await exists(path.join(root, "src", "ui", "donation-asset.ts"))).toBe(false);
@@ -48,7 +52,7 @@ describe("SnapVault identity and community-marketplace compliance", () => {
 
     const packageJson = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")) as Record<string, unknown>;
     expect(packageJson.name).toBe("snapvault-backup");
-    expect(packageJson.version).toBe("1.0.0");
+    expect(packageJson.version).toBe("1.0.1");
     expect(packageJson.funding).toBe("https://afdian.com/a/staycurrent");
     expect(packageJson.license).toBe("MIT");
     expect(packageJson.keywords).toEqual(expect.arrayContaining(["备份", "全量", "自定义", "本地目录", "远程OSS目录"]));

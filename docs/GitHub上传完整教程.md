@@ -1,4 +1,4 @@
-# SnapVault 1.0.0：GitHub 上传完整教程（从零到可提交审核）
+# SnapVault 1.0.1：GitHub 上传完整教程（从零到可提交审核）
 
 > 面向不熟悉 GitHub 的维护者。目标：把你的 `snapvault` GitHub 仓库从当前的“只有 3 个安装附件”恢复为完整源码仓库，并准备好 Obsidian 审核所需的 Release。
 >
@@ -10,8 +10,8 @@ SnapVault 上架需要两类上传，内容不能互相替代。
 
 | 上传到哪里 | 上传什么 | 为什么 |
 |---|---|---|
-| **GitHub 仓库（源代码）** | `snapvault-1.0.0-github-source.zip` **解压后的全部内容** | Obsidian 审核人员读 README、LICENSE、manifest、源码、测试，并从源码构建检查。 |
-| **GitHub Release 的附件** | `snapvault-1.0.0-obsidian-plugin-only.zip` **解压后的三个文件**：`main.js`、`manifest.json`、`styles.css` | Obsidian 用户实际下载安装的构建产物。 |
+| **GitHub 仓库（源代码）** | `snapvault-1.0.1-github-source.zip` **解压后的全部内容** | Obsidian 审核人员读 README、LICENSE、manifest、源码、测试，并从源码构建检查。 |
+| **GitHub Release 的附件** | `snapvault-1.0.1-obsidian-plugin-only.zip` **解压后的三个文件**：`main.js`、`manifest.json`、`styles.css` | Obsidian 用户实际下载安装的构建产物。 |
 
 你现在的 GitHub 仓库里只有 `main.js`、`manifest.json`、`styles.css`，说明上传的是第二类安装包；缺少 README、LICENSE、源码等，**不能提交社区目录**。请按下面步骤把完整源码恢复进仓库。Release 的两个包不要混淆。
 
@@ -21,12 +21,12 @@ SnapVault 上架需要两类上传，内容不能互相替代。
 
 从本次交付位置取得：
 
-- `snapvault\release\snapvault-1.0.0-github-source.zip`：完整源码包（已修正，包含 `styles.css`、`README.md`、`LICENSE`、`manifest.json`、`assets/`、`src/`、`tests/`、`docs/` 等；不包含 `main.js`、`node_modules`、旧的 QR 图片）。
-- `snapvault\release\snapvault-1.0.0-obsidian-plugin-only.zip`：安装附件包，解压后是 `main.js`、`manifest.json`、`styles.css` 三个文件。
+- `snapvault\release\snapvault-1.0.1-github-source.zip`：完整源码包（已修正，包含 `styles.css`、`README.md`、`LICENSE`、`manifest.json`、`assets/`、`src/`、`tests/`、`docs/` 等；不包含 `main.js`、`node_modules`、旧的 QR 图片）。
+- `snapvault\release\snapvault-1.0.1-obsidian-plugin-only.zip`：安装附件包，解压后是 `main.js`、`manifest.json`、`styles.css` 三个文件。
 
 ### 1.2 解开源码包
 
-在资源管理器中右键 `snapvault-1.0.0-github-source.zip` → **全部解压缩**，目标文件夹例如：
+在资源管理器中右键 `snapvault-1.0.1-github-source.zip` → **全部解压缩**，目标文件夹例如：
 
 ```text
 C:\Users\你的Windows用户名\Documents\snapvault-github
@@ -63,11 +63,11 @@ vitest.config.ts
 用记事本/VS Code 打开解压目录的 `manifest.json`。必须看到：
 
 ```json
-"version": "1.0.0",
+"version": "1.0.1",
 "description": "Back up your Obsidian vault on a schedule. ..."
 ```
 
-**1.0.0** 是当前要上传的版本。如果显示 `0.6.1`–`0.6.8`，你解压的是旧包或旧目录，停止并重新下载上面的源码包。
+**1.0.1** 是当前要上传的版本。如果显示 `0.6.1`–`0.6.8`，你解压的是旧包或旧目录，停止并重新下载上面的源码包。
 
 ## 2. 推荐方法：使用 GitHub 网页修复现有仓库
 
@@ -97,9 +97,9 @@ GitHub 源码不需要提交构建后的 `main.js`，因为安装器会从 Relea
 3. 在另一个资源管理器窗口打开已解压的 `snapvault-github` 文件夹，按 `Ctrl+A` 全选里面的所有文件/文件夹（不是只选 manifest）。
 4. 把选中的内容拖入 GitHub “Drag files here to add them to your repository” 区域；或者点击 **choose your files** 选择。
 5. 等待页面上传列表清空。应显示几十个文件（实际文件约 60 个，含 `src`、`tests`、`docs` 等嵌套目录）。GitHub 网页一次最多 100 个文件，本包未超过限制。
-6. 如果 GitHub 提示 `manifest.json` / `styles.css` 等已存在，选择覆盖/替换（replace），因为要把旧版本内容更新成 1.0.0。
+6. 如果 GitHub 提示 `manifest.json` / `styles.css` 等已存在，选择覆盖/替换（replace），因为要把旧版本内容更新成 1.0.1。
 7. 页面底部 **Commit changes**：
-   - 简短说明填：`Restore complete SnapVault 1.0.0 source tree`
+   - 简短说明填：`Restore complete SnapVault 1.0.1 source tree`
    - 选择直接提交到 `main` 分支（`Commit directly to the main branch`）
    - 点击绿色 **Commit changes**。
 
@@ -119,7 +119,7 @@ SECURITY.md  styles.css  tsconfig.json  versions.json  vitest.config.ts
 点击 `manifest.json`，确认顶部显示：
 
 ```json
-"version": "1.0.0"
+"version": "1.0.1"
 ```
 
 也可以直接打开只读原始文件地址强制刷新（Ctrl+F5）：
@@ -128,7 +128,7 @@ SECURITY.md  styles.css  tsconfig.json  versions.json  vitest.config.ts
 https://raw.githubusercontent.com/你的GitHub用户名/snapvault/main/manifest.json
 ```
 
-应看到 `"version": "1.0.0"`、单行英文 description，以及 `"fundingUrl": "https://afdian.com/a/staycurrent"`。
+应看到 `"version": "1.0.1"`、单行英文 description，以及 `"fundingUrl": "https://afdian.com/a/staycurrent"`。
 
 如果网页只显示 `main.js`、`manifest.json`、`styles.css` 三个文件，说明上传的仍是安装包而不是源码包；重新按 1.2 解压正确源码并上传。
 
@@ -159,7 +159,7 @@ Get-ChildItem -Force | Where-Object { $_.Name -ne ".git" } | Remove-Item -Recurs
 
 ### 3.3 放入完整源码并提交
 
-把修正后的 `snapvault-1.0.0-github-source.zip` 解压到 `snapvault-upload` 目录（根目录直接有 manifest、README、src 等）。然后：
+把修正后的 `snapvault-1.0.1-github-source.zip` 解压到 `snapvault-upload` 目录（根目录直接有 manifest、README、src 等）。然后：
 
 ```powershell
 Get-Content .\manifest.json -Raw
@@ -167,10 +167,10 @@ git add -A
 git status
 ```
 
-确认 manifest 是 `"version": "1.0.0"`；`git status` 应显示很多新增文件和旧 main.js 被删除，且没有 `node_modules`、`release/`。再执行：
+确认 manifest 是 `"version": "1.0.1"`；`git status` 应显示很多新增文件和旧 main.js 被删除，且没有 `node_modules`、`release/`。再执行：
 
 ```powershell
-git commit -m "Restore complete SnapVault 1.0.0 source tree"
+git commit -m "Restore complete SnapVault 1.0.1 source tree"
 git push origin main
 ```
 
@@ -185,7 +185,7 @@ cd C:\Users\你的Windows用户名\Documents\snapvault-upload
 git init -b main
 git add -A
 git status
-git commit -m "Initial SnapVault 1.0.0 source"
+git commit -m "Initial SnapVault 1.0.1 source"
 git remote add origin https://github.com/你的GitHub用户名/snapvault.git
 git push -u origin main
 ```
@@ -196,18 +196,18 @@ git push -u origin main
 
 源码推上去以后，还需要发布安装附件。Release 不是你仓库根目录文件列表的一部分，它位于仓库右侧的 **Releases**。
 
-1. 解压 `snapvault-1.0.0-obsidian-plugin-only.zip` 到一个单独文件夹，里面应有且只有：
+1. 解压 `snapvault-1.0.1-obsidian-plugin-only.zip` 到一个单独文件夹，里面应有且只有：
    - `main.js`
    - `manifest.json`
    - `styles.css`
 2. 打开 `https://github.com/你的GitHub用户名/snapvault/releases`。
-3. 如果已有 `1.0.0` 且三个附件正确，可保留，不必重建；若只有旧 `0.6.1/0.6.2`，新建 draft。
+3. 如果已有 `1.0.1` 且三个附件正确，可保留，不必重建；若只有旧 `0.6.1/0.6.2`，新建 draft。
 4. 点 **Draft a new release**。
-5. **Choose a tag** 输入 `1.0.0` → **Create new tag: 1.0.0 on publish**（tag 必须精确等于 manifest 的 version，不能写 `v1.0.0`）。Target 选 `main`。
-6. Release title：`SnapVault 1.0.0`。
+5. **Choose a tag** 输入 `1.0.1` → **Create new tag: 1.0.1 on publish**（tag 必须精确等于 manifest 的 version，不能写 `v1.0.1`）。Target 选 `main`。
+6. Release title：`SnapVault 1.0.1`。
 7. 在 “Attach binaries” 区域拖入三个独立文件，必须保持原名 `main.js`、`manifest.json`、`styles.css`。等待全部上传完成。可以另外附上安装 zip，但不能替代三个独立附件。
 8. 不勾 Draft / pre-release，点击 **Publish release**。
-9. 发布后刷新页面确认 tag `1.0.0`、Latest、三个附件都能点开。
+9. 发布后刷新页面确认 tag `1.0.1`、Latest、三个附件都能点开。
 
 不要把 Release 三个附件再上传到源码根目录覆盖整个仓库；也不要把整个源码 zip 当成安装包上传 Release。
 
@@ -222,14 +222,14 @@ git push -u origin main
    ```
 5. Owner 选自己，确认同意 Developer policies，提交。
 
-提交的审核材料以默认分支 `main` 的 `manifest.json` 为准；用户实际安装从 tag `1.0.0` 的 Release 下载三个附件，所以 GitHub 仓库和 Release 两处都必须正确。
+提交的审核材料以默认分支 `main` 的 `manifest.json` 为准；用户实际安装从 tag `1.0.1` 的 Release 下载三个附件，所以 GitHub 仓库和 Release 两处都必须正确。
 
 ## 6. 常见错误对照
 
 | 你看到的 | 原因 | 处理 |
 |---|---|---|
 | 仓库根目录只有 main.js、manifest.json、styles.css | 上传/替换成了安装包 | 解压 git**hub-source** 包，把里面全部源码上传；main.js 删除，styles.css 保留 |
-| manifest 仍显示 0.6.1 / 0.6.2 | 旧文件没覆盖或解压旧包 | 重新下载已修正的 1.0.0 source 包，覆盖 manifest 与源码并提交 |
+| manifest 仍显示 0.6.1 / 0.6.2 | 旧文件没覆盖或解压旧包 | 重新下载已修正的 1.0.1 source 包，覆盖 manifest 与源码并提交 |
 | README、LICENSE 不显示 | 仓库根目录套了多余一层子文件夹或用了只含三文件的包 | 根目录必须直接是 README.md、LICENSE、manifest.json、src/ |
 | 上传后没有 src/tests | 只拖了文件没拖文件夹，或浏览器不支持拖拽目录 | 重新拖整个文件夹；或者使用第 3 节 Git 命令 |
 | Release 只有 zip | 没有上传三个独立附件 | 编辑/新建 Release，分别上传 main.js、manifest.json、styles.css |
@@ -238,8 +238,8 @@ git push -u origin main
 
 ## 7. 本教程对应的交付文件
 
-- 源码包（上传 GitHub 仓库）：`snapvault\release\snapvault-1.0.0-github-source.zip`
-- 安装附件包（上传 Release）：`snapvault\release\snapvault-1.0.0-obsidian-plugin-only.zip`
+- 源码包（上传 GitHub 仓库）：`snapvault\release\snapvault-1.0.1-github-source.zip`
+- 安装附件包（上传 Release）：`snapvault\release\snapvault-1.0.1-obsidian-plugin-only.zip`
 - 上架审核流程：`snapvault\docs\上架Obsidian社区插件指南.md`
 
 我无法替你登录 GitHub 或点击上传，但按本教程做即可把仓库从“三文件”恢复为完整可审核源码。

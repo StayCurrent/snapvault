@@ -35,12 +35,16 @@
   isolation: isolate;
   padding: 26px 30px 25px;
   border-radius: 20px;
-  color: #f0fdfa;
-  /* Calm, low-contrast deep green: one restrained gradient, no bright glow
-     or decorative pattern competing with the backup plans below. */
-  background: linear-gradient(155deg, #173d3c 0%, #1b4c47 55%, #1d5750 100%);
-  border: 1px solid rgba(204, 251, 241, 0.12);
-  box-shadow: 0 12px 28px rgba(8, 47, 52, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  color: var(--text-normal);
+  /* Neutral, theme-aware surface: no dark-green homepage background and no
+     glow/dot decoration. Backup plans and the unique build action lead. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--background-primary) 95%, #93c5fd),
+    var(--background-secondary)
+  );
+  border: 1px solid color-mix(in srgb, #60a5fa 23%, var(--sv-border));
+  box-shadow: 0 8px 22px rgba(30, 64, 175, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
 .snapvault-brand-row {
@@ -61,12 +65,10 @@
   height: 58px;
   flex: 0 0 58px;
   border-radius: 17px;
-  color: #d5fff8;
-  background:
-    radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.22), transparent 48%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.055));
-  border: 1px solid rgba(204, 251, 241, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 20px rgba(2, 28, 32, 0.2);
+  color: #ecfeff;
+  background: linear-gradient(145deg, #0f766e, #0d9488);
+  border: 1px solid rgba(15, 118, 110, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 18px rgba(15, 118, 110, 0.2);
 }
 
 .snapvault-brand-logo svg {
@@ -83,38 +85,43 @@
 .snapvault-language-picker {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 7px;
   margin-left: auto;
   padding: 5px 7px 5px 10px;
   border-radius: 10px;
-  color: rgba(236, 254, 255, 0.85);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.17);
+  color: var(--text-muted);
+  background: var(--background-primary);
+  border: 1px solid var(--sv-border);
+  white-space: nowrap;
 }
 
 .snapvault-language-label {
+  flex: 0 0 auto;
   font-size: 0.7rem;
   white-space: nowrap;
 }
 
 .snapvault-language-picker select.snapvault-language-select {
   width: auto;
-  min-width: 102px;
+  min-width: 112px;
   height: 29px;
   padding: 0 25px 0 8px;
-  color: #ecfeff;
-  background-color: rgba(8, 47, 52, 0.7);
-  border-color: rgba(204, 251, 241, 0.32);
+  color: var(--text-normal);
+  background-color: var(--background-primary);
+  border-color: var(--sv-border);
   font-size: 0.72rem;
+  white-space: nowrap;
+  text-overflow: clip;
 }
 
-/* Native select popups do not inherit a usable contrast pair from the dark
-   hero. Without explicit option colors the list renders as a white blank
-   panel (white text on the system-white popup) while switching languages. */
+/* Native select popups use their own white surface in some environments;
+   explicit option colors keep both language names visible. */
 .snapvault-language-picker select.snapvault-language-select option {
   color: #102a2e;
   background-color: #ffffff;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .snapvault-language-picker select.snapvault-language-select option:checked {
@@ -126,7 +133,7 @@
   font-size: 0.67rem;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: rgba(204, 251, 241, 0.78);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
@@ -171,7 +178,7 @@
 }
 
 .snapvault-brand-heading .setting-item-name {
-  color: #ffffff;
+  color: var(--text-normal);
   font-size: 2rem;
   line-height: 1.18;
   font-weight: 760;
@@ -186,14 +193,14 @@
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.03em;
-  color: #ccfbf1;
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.17);
+  color: var(--text-muted);
+  background: var(--background-primary);
+  border: 1px solid var(--sv-border);
 }
 
 .snapvault-subtitle {
   margin: 16px 0 4px;
-  color: #ffffff;
+  color: var(--text-normal);
   font-size: 1.16rem;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -203,7 +210,7 @@
 .snapvault-hero-lead {
   margin: 0;
   max-width: 650px;
-  color: rgba(236, 254, 255, 0.76);
+  color: var(--text-muted);
   font-size: var(--font-ui-small, 0.88rem);
   line-height: 1.65;
 }
@@ -211,7 +218,7 @@
 .snapvault-hero-lead.is-english {
   margin-top: 6px;
   max-width: 720px;
-  color: rgba(236, 254, 255, 0.58);
+  color: var(--text-faint, var(--text-muted));
   font-size: 0.75rem;
   line-height: 1.58;
 }
@@ -231,10 +238,9 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 550;
-  color: rgba(240, 253, 250, 0.9);
-  background: rgba(255, 255, 255, 0.085);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  backdrop-filter: blur(4px);
+  color: var(--text-muted);
+  background: var(--background-primary);
+  border: 1px solid var(--sv-border);
 }
 
 .snapvault-hero-chip-icon {
@@ -393,6 +399,20 @@
 
 .snapvault-btn.is-primary:hover:not(:disabled) {
   filter: brightness(1.07);
+}
+
+/* The build action is deliberately blue: distinct from teal informational
+   icons and from every other primary action in the settings page. */
+.snapvault-btn.is-primary.is-add-plan {
+  color: #ffffff;
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.snapvault-btn.is-primary.is-add-plan:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34);
 }
 
 .snapvault-btn.is-secondary {
@@ -1042,6 +1062,91 @@
   line-height: 1.68;
 }
 
+/* Optional sponsor area driven only by manifest fundingUrl. */
+.snapvault-sponsor-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, #f59e0b 27%, var(--sv-border));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #f59e0b 8%, var(--background-primary)),
+    var(--background-primary) 64%
+  );
+  box-shadow: 0 5px 16px rgba(180, 83, 9, 0.07);
+}
+
+.snapvault-sponsor-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  color: var(--text-warning, #b45309);
+  background: color-mix(in srgb, #f59e0b 15%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 24%, transparent);
+}
+
+.snapvault-sponsor-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+
+.snapvault-sponsor-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.snapvault-sponsor-heading .setting-item-name {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: 0.98rem;
+  font-weight: 730;
+  line-height: 1.4;
+}
+
+.snapvault-sponsor-text {
+  margin: 4px 0 0;
+  color: var(--sv-muted);
+  font-size: 0.78rem;
+  line-height: 1.62;
+}
+
+.snapvault-sponsor-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.snapvault-btn.is-sponsor {
+  color: #ffffff;
+  text-decoration: none;
+  border: 1px solid #92400e;
+  background: linear-gradient(135deg, #b45309, #92400e);
+  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.22);
+}
+
+.snapvault-btn.is-sponsor:hover {
+  color: #ffffff;
+  text-decoration: none;
+  filter: brightness(1.06);
+}
+
+.snapvault-sponsor-note {
+  color: var(--text-faint, var(--sv-muted));
+  font-size: 0.66rem;
+  line-height: 1.45;
+  text-align: right;
+}
+
 /* ── Plan editor and other dialogs ───────────────────────────────────── */
 
 .modal.snapvault-plan-modal {
@@ -1293,6 +1398,10 @@
 }
 
 .snapvault-form-subgroup.is-collapsed {
+  display: none;
+}
+
+.snapvault-form-group.is-collapsed {
   display: none;
 }
 
@@ -1626,6 +1735,15 @@
   .snapvault-card-footer {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .snapvault-sponsor-actions {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .snapvault-sponsor-note {
+    text-align: left;
   }
 
   .snapvault-wide-input,

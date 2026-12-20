@@ -46,9 +46,13 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
       .map((call) => ui.indexOf(call));
     expect(order.every((position) => position >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    // Calmer deep-green hero palette: one restrained gradient, no decorative dots.
-    expect(css).toContain("#173d3c 0%, #1b4c47 55%, #1d5750 100%");
+    // 1.0.1 homepage is neutral and theme-aware, no dark-green surface or dots.
+    expect(css).toContain("color-mix(in srgb, var(--background-primary) 95%, #93c5fd)");
+    expect(css).not.toContain("#173d3c");
     expect(css).not.toContain(".snapvault-hero::after");
+    expect(css).toContain(".snapvault-btn.is-primary.is-add-plan");
+    expect(css).toContain("background: linear-gradient(135deg, #2563eb, #1d4ed8)");
+    expect(ui).toContain('cls: "snapvault-btn is-primary is-add-plan", text: "创建第一个备份计划"');
   });
 
   it("uses Obsidian CSS helpers and Setting.setHeading for automated-review compliance", async () => {
@@ -71,16 +75,37 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     // Settings headings must go through Setting.setName(...).setHeading().
     expect(settingsUi).not.toMatch(/createEl\("h[1-6]"/);
     expect(settingsUi).toContain("new Setting(containerEl).setName(text).setHeading()");
-    expect((settingsUi.match(/this\.renderSettingHeading\(/g) ?? []).length).toBe(6);
+    expect((settingsUi.match(/this\.renderSettingHeading\(/g) ?? []).length).toBe(7);
     expect(css).not.toContain("!important");
     expect(css).toContain(".snapvault-settings .snapvault-setting-heading.setting-item");
     expect(css).toContain(".snapvault-progress-overlay.is-visible");
     expect(css).toContain(".snapvault-form-subgroup.is-collapsed");
+    expect(css).toContain(".snapvault-form-group.is-collapsed");
 
     // Popout-safe timers and regex without raw control-character range.
     expect(main).toContain("window.setTimeout(callback, delayMs)");
     expect(source).toContain("window.setTimeout(resolve, delay)");
     expect(restore).toContain("hasControlCharacter(segment)");
     expect(restore).not.toMatch(/\\u001f|\\x1f/);
+  });
+
+  it("shows a compliant sponsor area only from manifest fundingUrl and keeps language controls on one line", async () => {
+    const ui = await fs.readFile(path.join(root, "src", "ui", "settings-tab.ts"), "utf8");
+    const css = await fs.readFile(path.join(root, "styles.css"), "utf8");
+    expect(ui).toContain("this.renderSponsorCard(page)");
+    expect(ui).toContain("const url = this.getFundingUrl()");
+    expect(ui).toContain("new URL(candidate).protocol === \"https:\"");
+    expect(ui).toContain('tr("请作者喝一杯咖啡", "Buy the author a coffee")');
+    expect(ui).toContain("href: url");
+    expect(ui).toContain('link.setAttribute("target", "_blank")');
+    expect(ui).toContain('link.setAttribute("rel", "noopener noreferrer")');
+    expect(ui).toContain('tr("前往爱发电支持", "Support on Afdian")');
+    expect(ui).toContain('tr("界面语言", "Language")');
+    expect(ui).not.toMatch(/renderSponsorCard[\s\S]*?createEl\("img"/);
+    expect(css).toContain(".snapvault-sponsor-card");
+    expect(css).toContain(".snapvault-btn.is-sponsor");
+    expect(css).toMatch(/\.snapvault-language-picker\s*\{[^}]*flex:\s*0 0 auto/s);
+    expect(css).toMatch(/\.snapvault-language-picker\s*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toMatch(/\.snapvault-language-picker select\.snapvault-language-select\s*\{[^}]*min-width:\s*112px/s);
   });
 });

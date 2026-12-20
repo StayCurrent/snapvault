@@ -73,7 +73,7 @@ const EN: Record<string, string> = {
   "任务运行时请保持 Obsidian 打开；中断不会破坏已有恢复点。": "Keep Obsidian open while a task runs; interruption never damages existing recovery points.",
   "删除备份计划": "Delete backup plan",
   "删除计划": "Delete plan",
-  "界面语言": "Interface language",
+  "界面语言": "Language",
   "简体中文": "简体中文",
   "立即备份": "Back up now",
   "本次备份方式": "Backup mode for this run",

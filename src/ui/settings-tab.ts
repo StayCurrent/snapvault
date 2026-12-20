@@ -63,6 +63,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     this.renderStats(page);
     this.renderDisclaimer(page);
     this.renderInfoGrid(page);
+    this.renderSponsorCard(page);
 
     const privacy = page.createDiv({ cls: "snapvault-privacy" });
     this.renderSettingHeading(privacy, "数据与凭据", "snapvault-privacy-heading");
@@ -102,7 +103,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     const languagePicker = brandRow.createDiv({ cls: "snapvault-language-picker" });
     const languageLabel = languagePicker.createEl("label", {
       cls: "snapvault-language-label",
-      text: tr("界面语言", "Interface language"),
+      text: tr("界面语言", "Language"),
     });
     languageLabel.htmlFor = "snapvault-language-select";
     const languageSelect = languagePicker.createEl("select", { cls: "dropdown snapvault-language-select" });
@@ -204,7 +205,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       empty.createEl("p", {
         text: "添加一个备份到的目标文件夹或阿里云 OSS Bucket，完成首次全量备份，再验证一次恢复。新设备也可以添加指向旧备份的目标，通过“从备份恢复”找回知识库。",
       });
-      const primary = empty.createEl("button", { cls: "snapvault-btn is-primary", text: "创建第一个备份计划" });
+      const primary = empty.createEl("button", { cls: "snapvault-btn is-primary is-add-plan", text: "创建第一个备份计划" });
       primary.addEventListener("click", () => this.openEditor(undefined));
       return;
     }
@@ -330,6 +331,61 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       "备份与恢复",
       "每个时间点都生成独立、完整的可读备份文件夹与校验恢复点。历史回滚通过“从备份恢复”完成，当前知识库不会被覆盖。",
     );
+  }
+
+  /** Read only the public, already-configured HTTPS funding endpoint from the manifest. */
+  private getFundingUrl(): string | undefined {
+    const raw = (this.plugin.manifest as unknown as { fundingUrl?: unknown }).fundingUrl;
+    const candidates: string[] = [];
+    if (typeof raw === "string") candidates.push(raw);
+    else if (raw && typeof raw === "object") {
+      candidates.push(...Object.values(raw as Record<string, unknown>).filter((value): value is string => typeof value === "string"));
+    }
+    return candidates.find((candidate) => {
+      try {
+        return new URL(candidate).protocol === "https:";
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  /**
+   * Optional main-page sponsor area. It exists only when manifest fundingUrl
+   * is set and is a plain external link to the public support service—no QR
+   * image, payment form, embedded frame, or payment data handling.
+   */
+  private renderSponsorCard(page: HTMLElement): void {
+    const url = this.getFundingUrl();
+    if (!url) return;
+    const sponsor = page.createDiv({ cls: "snapvault-sponsor-card" });
+    const icon = sponsor.createDiv({ cls: "snapvault-sponsor-icon" });
+    setIcon(icon, "coffee");
+    const copy = sponsor.createDiv({ cls: "snapvault-sponsor-copy" });
+    this.renderSettingHeading(
+      copy,
+      tr("请作者喝一杯咖啡", "Buy the author a coffee"),
+      "snapvault-sponsor-heading",
+    );
+    copy.createEl("p", {
+      cls: "snapvault-sponsor-text",
+      text: tr(
+        "SnapVault 永久免费，所有备份、验证、恢复功能都不需要付费。如果它帮到了你，可以自愿前往爱发电请作者喝一杯咖啡，作为对持续维护的鼓励。",
+        "SnapVault is free for everyone. If it helps you, you may optionally visit Afdian to buy the author a coffee and encourage continued maintenance.",
+      ),
+    });
+    const actions = sponsor.createDiv({ cls: "snapvault-sponsor-actions" });
+    const link = actions.createEl("a", {
+      cls: "snapvault-btn is-sponsor",
+      href: url,
+      text: tr("前往爱发电支持", "Support on Afdian"),
+    });
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+    actions.createDiv({
+      cls: "snapvault-sponsor-note",
+      text: tr("完全自愿 · 不解锁功能 · 不经过插件付款", "Voluntary · no features unlocked · no payment inside the plugin"),
+    });
   }
 
   private openEditor(plan: BackupPlan | undefined): void {
