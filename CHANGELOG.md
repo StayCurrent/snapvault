@@ -6,6 +6,7 @@
 - The plugin behavior/UI and funding configuration are unchanged from 1.0.1: Afdian fundingUrl remains configured, sponsor card remains an external link only, neutral homepage and compact accordion plans remain.
 - Tests assert manifest author/authorUrl and package author at 1.0.2; 54 tests across eleven files.
 - After publishing the new GitHub Release, the Obsidian listing may still show Owner/Attribution from the community directory profile. Set Profile → Display name to StayCurrent if it differs, and wait for the directory to scan the new release.
+- README refreshed for public users: shortened from 236 lines / ~31 KB of engineering notes to 85 lines / ~7 KB focused on features, screenshots, quick start and key limits. Added three real Obsidian 1.16.1 / SnapVault 1.0.2 screenshots under `assets/screenshots/` (main settings, local-target plan editor, sponsor/info section); disclosed local demo paths were replaced with illustrative values. Long-form details remain linked in docs.
 
 ## 1.0.1 — 2026-12-20 (homepage palette, form visibility, sponsor area)
 
