@@ -39,8 +39,13 @@ function makePlan(overrides?: Partial<BackupPlan>): BackupPlan {
     name: "Test Plan",
     target: { kind: "local", path: "D:\\Backups\\SnapVaultTest" },
     profile: "notes",
-    incrementalMinutes: 30,
-    dailyFull: true,
+    schedule: {
+      strategy: "full-and-incremental",
+      fullMode: "startup-catchup",
+      fullEvery: { value: 1, unit: "day" },
+      startupDelaySeconds: 10,
+      incrementalEvery: { value: 30, unit: "minute" },
+    },
     retention: { days: 15, minPoints: 3, graceDays: 7 },
     now: new Date("2026-12-19T08:00:00.000Z"),
   });

@@ -424,14 +424,14 @@ export class PlanModal extends Modal {
   }
 
   private updateTargetVisibility(): void {
-    this.localGroup.style.display = this.state.kind === "local" ? "" : "none";
-    this.ossGroup.style.display = this.state.kind === "oss" ? "" : "none";
+    this.localGroup.toggleClass("is-collapsed", this.state.kind !== "local");
+    this.ossGroup.toggleClass("is-collapsed", this.state.kind !== "oss");
   }
 
   private updateScheduleVisibility(): void {
-    this.hybridGroup.style.display = this.state.strategy === "full-and-incremental" ? "" : "none";
-    this.fullIntervalGroup.style.display = this.state.fullMode === "interval" ? "" : "none";
-    this.startupGroup.style.display = this.state.fullMode === "startup-catchup" ? "" : "none";
+    this.hybridGroup.toggleClass("is-collapsed", this.state.strategy !== "full-and-incremental");
+    this.fullIntervalGroup.toggleClass("is-collapsed", this.state.fullMode !== "interval");
+    this.startupGroup.toggleClass("is-collapsed", this.state.fullMode !== "startup-catchup");
   }
 
   private setStatus(text: string, tone: "info" | "ok" | "error"): void {

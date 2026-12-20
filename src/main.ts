@@ -1,5 +1,5 @@
 import path from "node:path";
-import { FileSystemAdapter, Notice, Plugin } from "obsidian";
+import { FileSystemAdapter, Notice, Plugin, addIcon } from "obsidian";
 import { BackupEngine } from "./core/backup-engine";
 import { describeError, errorCode, isAbortError, SnapVaultError } from "./core/errors";
 import { formatLocalDateTime } from "./core/format";
@@ -47,6 +47,7 @@ import { LocalTarget } from "./targets/local-target";
 import { OssTarget } from "./targets/oss-target";
 import type { StorageTarget } from "./targets/target";
 import { BackupProgressOverlay } from "./ui/progress-overlay";
+import { SNAPVAULT_ICON_ID, SNAPVAULT_ICON_SVG } from "./ui/logo";
 import { SnapVaultSettingTab } from "./ui/settings-tab";
 
 export interface ActiveTask {
@@ -68,6 +69,17 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+/** Prefer the owning window's timer API in Obsidian; Node tests use the global fallback. */
+function scheduleWindowTimeout(callback: () => void, delayMs: number): number {
+  if (typeof window !== "undefined") return window.setTimeout(callback, delayMs);
+  return globalThis.setTimeout(callback, delayMs) as unknown as number;
+}
+
+function cancelWindowTimeout(timer: number): void {
+  if (typeof window !== "undefined") window.clearTimeout(timer);
+  else globalThis.clearTimeout(timer);
+}
+
 export default class SnapVaultPlugin extends Plugin {
   settings: SnapVaultSettings = { ...DEFAULT_SETTINGS, plans: [] };
   localState!: import("./core/types").LocalDeviceState;
@@ -78,7 +90,7 @@ export default class SnapVaultPlugin extends Plugin {
   /** Assigned by the settings tab; used only to refresh already-rendered status text. */
   uiChangeCallback: (() => void) | undefined;
 
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private timer: number | undefined;
   private isUnloading = false;
   private activeAbort: AbortController | undefined;
   private lastUiProgressAt = 0;
@@ -127,6 +139,12 @@ export default class SnapVaultPlugin extends Plugin {
     this.secrets = new SecretCredentialStore(this.app.secretStorage);
     this.progressOverlay = new BackupProgressOverlay();
 
+    // Same upward-arrow-in-shield mark as the community listing artwork. The
+    // monochrome SVG follows Obsidian's currentColor/theme conventions.
+    addIcon(SNAPVAULT_ICON_ID, SNAPVAULT_ICON_SVG);
+    this.addRibbonIcon(SNAPVAULT_ICON_ID, tr("SnapVault：打开设置", "SnapVault: open settings"), () => {
+      this.openSnapVaultSettings();
+    });
     this.addSettingTab(new SnapVaultSettingTab(this.app, this));
     this.addCommand({
       id: "backup-all-now",
@@ -146,7 +164,7 @@ export default class SnapVaultPlugin extends Plugin {
 
   onunload(): void {
     this.isUnloading = true;
-    if (this.timer !== undefined) clearTimeout(this.timer);
+    if (this.timer !== undefined) cancelWindowTimeout(this.timer);
     this.timer = undefined;
     this.activeAbort?.abort();
     this.progressOverlay?.destroy();
@@ -193,6 +211,24 @@ export default class SnapVaultPlugin extends Plugin {
     setUiLanguage(this.settings.language);
     await this.saveSettings();
     this.notifyUi();
+  }
+
+  /** Ribbon action: open this plugin's settings tab in Obsidian's settings modal. */
+  private openSnapVaultSettings(): void {
+    const setting = (this.app as unknown as {
+      setting?: { open(): void; openTabById(id: string): void };
+    }).setting;
+    if (setting && typeof setting.open === "function" && typeof setting.openTabById === "function") {
+      setting.open();
+      setting.openTabById(this.manifest.id);
+      return;
+    }
+    new Notice(
+      tr(
+        "无法自动打开设置。请到 Obsidian 设置 → 社区插件 → SnapVault。",
+        "Could not open settings automatically. Go to Obsidian Settings → Community plugins → SnapVault.",
+      ),
+    );
   }
 
   /** Build a target for an already validated config. Credentials are required for OSS. */
@@ -663,8 +699,8 @@ export default class SnapVaultPlugin extends Plugin {
 
   private armScheduler(delayMs: number): void {
     if (this.isUnloading) return;
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
+    if (this.timer !== undefined) cancelWindowTimeout(this.timer);
+    this.timer = scheduleWindowTimeout(() => {
       this.timer = undefined;
       void this.schedulerTick();
     }, delayMs);

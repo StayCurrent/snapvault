@@ -1,6 +1,6 @@
 # SnapVault Privacy Statement
 
-_Applies to SnapVault 0.6.6. Last updated: 2026-12-19._
+_Applies to SnapVault 0.6.7. Last updated: 2026-12-19._
 
 SnapVault is a local-first desktop plugin. The plugin authors do not operate a server and do not receive your vault, credentials, usage data, or crash reports.
 
@@ -26,7 +26,7 @@ While a backup/verification/restore task is running, SnapVault shows a local pro
 - SnapVault has **no telemetry, analytics, ads, crash reporting, remote code loading, author server, or self-updater**.
 - Obsidian's own software update and community-plugin delivery are not part of SnapVault and follow Obsidian's policies.
 
-Backups in 0.6.6 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
+Backups in 0.6.7 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
 
 ## No payments or advertising
 

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { SNAPVAULT_ICON_ID, SNAPVAULT_ICON_SVG } from "../src/ui/logo";
 import { exists } from "./helpers";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -12,7 +13,7 @@ describe("SnapVault identity and community-marketplace compliance", () => {
     expect(manifest.name).toBe("SnapVault");
     expect(manifest.id).toBe("snapvault-backup");
     expect(manifest.isDesktopOnly).toBe(true);
-    expect(manifest.version).toBe("0.6.3");
+    expect(manifest.version).toBe("0.6.7");
     expect(typeof manifest.description).toBe("string");
     const description = manifest.description as string;
     expect(description.length).toBeLessThanOrEqual(250);
@@ -23,6 +24,8 @@ describe("SnapVault identity and community-marketplace compliance", () => {
     expect(description).toMatch(/Back up|backup/i);
     expect(description).toMatch(/local folders/i);
     expect(description).toMatch(/OSS/);
+    // Obsidian's lint rule forbids the redundant word "Obsidian" in the manifest description.
+    expect(description).not.toMatch(/obsidian/i);
     expect(manifest.fundingUrl).toBeUndefined();
 
     const readme = await fs.readFile(path.join(root, "README.md"), "utf8");
@@ -46,5 +49,44 @@ describe("SnapVault identity and community-marketplace compliance", () => {
     expect(packageJson.license).toBe("MIT");
     expect(packageJson.keywords).toEqual(expect.arrayContaining(["备份", "全量", "自定义", "本地目录", "远程OSS目录"]));
     expect(JSON.stringify(packageJson)).not.toMatch(/price|paywall|licenseKey/i);
+  });
+
+  it("defines an upward-arrow shield brand logo and registers its themed mark on the Obsidian ribbon", async () => {
+    expect(SNAPVAULT_ICON_ID).toBe("snapvault-logo");
+    expect(SNAPVAULT_ICON_SVG).toContain("fill=\"currentColor\"");
+    expect(SNAPVAULT_ICON_SVG).toContain("fill-rule=\"evenodd\"");
+    expect(SNAPVAULT_ICON_SVG).toContain("M50 33.5 L68 51.5");
+    expect(SNAPVAULT_ICON_SVG).not.toContain("stroke=");
+    expect(SNAPVAULT_ICON_SVG).not.toContain("<svg");
+
+    const main = await fs.readFile(path.join(root, "src", "main.ts"), "utf8");
+    const settingsUi = await fs.readFile(path.join(root, "src", "ui", "settings-tab.ts"), "utf8");
+    expect(main).toContain("addIcon(SNAPVAULT_ICON_ID, SNAPVAULT_ICON_SVG)");
+    expect(main).toContain("this.addRibbonIcon(SNAPVAULT_ICON_ID");
+    expect(main).toContain("this.openSnapVaultSettings()");
+    expect(settingsUi).toContain("setIcon(logo, SNAPVAULT_ICON_ID)");
+    const css = await fs.readFile(path.join(root, "styles.css"), "utf8");
+    expect(css).toMatch(/\.snapvault-language-select option\s*\{[^}]*color:\s*#102a2e/s);
+    expect(css).toMatch(/\.snapvault-language-select option\s*\{[^}]*background-color:\s*#ffffff/s);
+
+    const svg = await fs.readFile(path.join(root, "assets", "snapvault-logo.svg"), "utf8");
+    expect(svg).toContain('viewBox="0 0 512 512"');
+    expect(svg).toContain('id="arrow"');
+    expect(svg).toContain('stroke="#d5fff8"');
+    expect(svg).toContain("M256 316 V190");
+    const readme = await fs.readFile(path.join(root, "README.md"), "utf8");
+    expect(readme).toContain("assets/snapvault-logo.png");
+
+    for (const [file, dimension] of [
+      ["snapvault-logo-512.png", 512],
+      ["snapvault-logo-1024.png", 1024],
+    ] as const) {
+      const png = await fs.readFile(path.join(root, "assets", file));
+      expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(png.readUInt32BE(16)).toBe(dimension);
+      expect(png.readUInt32BE(20)).toBe(dimension);
+      // RGBA PNG: the tile has transparent rounded corners.
+      expect(png[25]).toBe(6);
+    }
   });
 });

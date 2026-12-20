@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.7 — 2026-12-20 (Obsidian automated-review errors fixed)
+
+### Fixed — blocking automated checks
+
+- **`obsidianmd/no-static-styles-assignment`:** removed every direct `.style.*` assignment from plugin source. Progress overlay visibility now uses `.is-visible`; progress bar width uses `setCssStyles`; plan-editor/settings visibility uses semantic classes. Regression scan asserts zero `.style.` usages under `src/`.
+- **`obsidianmd/settings-heading` (Setting.setHeading):** all six direct `<h2>/<h3>/<h4>` creations in the settings tab now use `new Setting(containerEl).setName(text).setHeading()` through `renderSettingHeading`, with dedicated classes and overrides to preserve the brand, disclaimer, plan section, empty state, info-card, and privacy styling.
+- **`obsidianmd/description-no-obsidian`:** manifest description shortened to 217 ASCII characters and removes the redundant word “Obsidian”: “Back up your vault on a schedule. Choose full-only or full plus timed incremental backups, local folders or Alibaba Cloud OSS storage, and automatic cleanup of old recovery points to protect your notes from data loss.” README/hero retain the full supplied bilingual descriptions.
+
+### Also cleaned (non-blocking warnings/recommendations)
+
+- Progress overlay constructs DOM exclusively with Obsidian `createDiv` helpers, not `document.createElement`.
+- Restore filename validation uses a code-point control-character check instead of a regex containing `\u0000-\u001f`.
+- Scheduler/source retry timers prefer `window.setTimeout`/`window.clearTimeout` in Obsidian with a Node-test fallback.
+- Removed four CSS `!important` declarations in favour of specificity; removed one unnecessary runtime type assertion.
+- Removed deprecated legacy schedule inputs (`incrementalMinutes`, `dailyFull`, `fullEveryDays`, `runFullOnStartup`) from the public `createBackupPlan` API and updated test callers to explicit `BackupSchedule` objects. Raw saved-data migration in `validateBackupPlan` still accepts old data.json fields safely.
+- Remaining non-blocking findings: Node `fs` use is inherent to writing destinations outside the vault (documented in README/Privacy); GitHub artifact attestations are an optional provenance recommendation for the release workflow, not a submission error.
+
+- Tests: 53 across eleven files (updated description/compliance assertions + new static-review regression test).
+
 ## 0.6.6 — 2026-12-20 (ribbon icon root cause + compact accordion plans)
 
 ### Fixed

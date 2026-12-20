@@ -1,6 +1,6 @@
-import { App, Notice, PluginSettingTab, setIcon } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { describeError } from "../core/errors";
-import type { BackupPlan, PlanRuntimeState } from "../core/types";
+import type { BackupPlan } from "../core/types";
 import { localizeDom, tr } from "../i18n";
 import type SnapVaultPlugin from "../main";
 import { BackupNowModal } from "./backup-now-modal";
@@ -19,6 +19,7 @@ import {
   verificationLine,
 } from "./format";
 import { PlanModal } from "./plan-modal";
+import { SNAPVAULT_ICON_ID } from "./logo";
 import { RestoreModal } from "./restore-modal";
 
 interface LiveCard {
@@ -40,6 +41,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
   private readonly liveCards = new Map<string, LiveCard>();
   private listener: (() => void) | undefined;
   private statsRefs: StatRefs | undefined;
+  private expandedPlanId: string | null = null;
 
   constructor(app: App, private readonly plugin: SnapVaultPlugin) {
     super(app, plugin);
@@ -62,7 +64,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     this.renderInfoGrid(page);
 
     const privacy = page.createDiv({ cls: "snapvault-privacy" });
-    privacy.createEl("h4", { text: "数据与凭据" });
+    this.renderSettingHeading(privacy, "数据与凭据", "snapvault-privacy-heading");
     privacy.createEl("p", {
       text: "OSS 的 AccessKey ID 与 Secret 保存在本机 Obsidian SecretStorage，不写入插件 data.json、知识库或备份清单。恢复点是带校验值的开放格式；即使本地索引丢失，也能从目标端重建并恢复到新文件夹。",
     });
@@ -77,14 +79,24 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     if (this.plugin.uiChangeCallback === this.listener) this.plugin.uiChangeCallback = undefined;
     this.liveCards.clear();
     this.statsRefs = undefined;
+    this.expandedPlanId = null;
     super.hide();
+  }
+
+  /** Obsidian guidelines require Setting.setHeading() rather than raw HTML headings. */
+  private renderSettingHeading(containerEl: HTMLElement, text: string, modifier: string): void {
+    const heading = new Setting(containerEl).setName(text).setHeading();
+    heading.settingEl.addClass("snapvault-setting-heading", modifier);
   }
 
   private renderHero(page: HTMLElement): void {
     const hero = page.createDiv({ cls: "snapvault-hero" });
     const brandRow = hero.createDiv({ cls: "snapvault-brand-row" });
-    const logo = brandRow.createDiv({ cls: "snapvault-logo" });
-    setIcon(logo, "shield-check");
+    // Do not call this class "snapvault-logo": Obsidian gives a custom icon's
+    // SVG that class too, which would apply the hero container styling (size,
+    // tint, border) directly to the ribbon glyph and wash it out.
+    const logo = brandRow.createDiv({ cls: "snapvault-brand-logo" });
+    setIcon(logo, SNAPVAULT_ICON_ID);
     const brand = brandRow.createDiv({ cls: "snapvault-brand-copy" });
     const languagePicker = brandRow.createDiv({ cls: "snapvault-language-picker" });
     const languageLabel = languagePicker.createEl("label", {
@@ -98,11 +110,16 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     languageSelect.createEl("option", { text: "English", attr: { value: "en" } });
     languageSelect.value = this.plugin.settings.language;
     languageSelect.addEventListener("change", () => {
-      void this.plugin.setLanguage(languageSelect.value === "en" ? "en" : "zh").then(() => this.display());
+      const next = languageSelect.value === "en" ? "en" : "zh";
+      // Close the native option popup before rebuilding the tab.
+      languageSelect.blur();
+      window.setTimeout(() => {
+        void this.plugin.setLanguage(next).then(() => this.display());
+      }, 0);
     });
     brand.createDiv({ cls: "snapvault-eyebrow", text: "OBSIDIAN BACKUP SUITE" });
     const titleRow = brand.createDiv({ cls: "snapvault-title-row" });
-    titleRow.createEl("h2", { text: "SnapVault" });
+    this.renderSettingHeading(titleRow, "SnapVault", "snapvault-brand-heading");
     const version = (this.plugin.manifest as { version?: string } | undefined)?.version ?? "0.3.0";
     titleRow.createSpan({ cls: "snapvault-version", text: `v${version}` });
     hero.createEl("p", { cls: "snapvault-subtitle", text: "为你的第二大脑，守住每一个时间点。" });
@@ -149,7 +166,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     const icon = disclaimer.createDiv({ cls: "snapvault-disclaimer-icon" });
     setIcon(icon, "triangle-alert");
     const copy = disclaimer.createDiv({ cls: "snapvault-disclaimer-copy" });
-    copy.createEl("h4", { text: "严正声明" });
+    this.renderSettingHeading(copy, "严正声明", "snapvault-disclaimer-heading");
     copy.createEl("p", {
       text: "SnapVault 并非 Obsidian 官方备份插件，与 Obsidian 官方不存在隶属、合作或背书关系。受 Obsidian、操作系统、插件或云服务版本差异影响，备份或恢复仍可能出现错误。使用者需要自行注意日常备份，并定期验证恢复，避免出现文件丢失。",
     });
@@ -158,10 +175,10 @@ export class SnapVaultSettingTab extends PluginSettingTab {
   private renderPlansSection(page: HTMLElement): void {
     const sectionHead = page.createDiv({ cls: "snapvault-section-head" });
     const headingCopy = sectionHead.createDiv();
-    headingCopy.createEl("h3", { text: "备份计划" });
+    this.renderSettingHeading(headingCopy, "备份计划", "snapvault-section-title");
     headingCopy.createEl("p", {
       cls: "snapvault-section-subtitle",
-      text: "每个计划独立保存定时规则、保留策略、凭据和备份历史。",
+      text: "每个计划独立保存定时规则、保留策略、凭据和备份历史。卡片默认折叠，点击标题可展开完整详情与操作。",
     });
     const addButton = sectionHead.createEl("button", { cls: "snapvault-btn is-primary is-add-plan" });
     const plus = addButton.createSpan({ cls: "snapvault-btn-icon" });
@@ -173,7 +190,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       const empty = page.createDiv({ cls: "snapvault-empty" });
       const emptyIcon = empty.createDiv({ cls: "snapvault-empty-icon" });
       setIcon(emptyIcon, "archive-restore");
-      empty.createEl("h4", { text: "开始保护你的知识库" });
+      this.renderSettingHeading(empty, "开始保护你的知识库", "snapvault-empty-heading");
       empty.createEl("p", {
         text: "添加一个备份到的目标文件夹或阿里云 OSS Bucket，完成首次全量备份，再验证一次恢复。新设备也可以添加指向旧备份的目标，通过“从备份恢复”找回知识库。",
       });
@@ -186,8 +203,19 @@ export class SnapVaultSettingTab extends PluginSettingTab {
   }
 
   private renderPlanCard(containerEl: HTMLElement, plan: BackupPlan): void {
-    const card = containerEl.createDiv({ cls: "snapvault-card" });
-    const header = card.createDiv({ cls: "snapvault-plan-header" });
+    const expanded = this.expandedPlanId === plan.id;
+    const card = containerEl.createDiv({ cls: `snapvault-card snapvault-plan-card${expanded ? " is-expanded" : ""}` });
+    card.dataset.planId = plan.id;
+    const detailsId = `snapvault-plan-details-${plan.id}`;
+    const header = card.createDiv({
+      cls: "snapvault-plan-header snapvault-plan-toggle",
+      attr: {
+        role: "button",
+        tabindex: "0",
+        "aria-expanded": String(expanded),
+        "aria-controls": detailsId,
+      },
+    });
     const icon = header.createDiv({ cls: "snapvault-plan-icon" });
     setIcon(icon, plan.target.kind === "oss" ? "cloud" : "hard-drive");
     const identity = header.createDiv({ cls: "snapvault-plan-identity" });
@@ -195,8 +223,25 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     titleRow.createDiv({ cls: "snapvault-card-title", text: plan.name });
     const badge = titleRow.createDiv({ cls: "snapvault-badge" });
     identity.createDiv({ cls: "snapvault-target", text: targetLabel(plan.target) });
+    const disclosure = header.createDiv({ cls: "snapvault-plan-disclosure" });
+    disclosure.createSpan({ cls: "snapvault-plan-disclosure-label", text: tr(expanded ? "收起" : "详情", expanded ? "Collapse" : "Details") });
+    const chevron = disclosure.createDiv({ cls: "snapvault-plan-chevron" });
+    setIcon(chevron, expanded ? "chevron-up" : "chevron-down");
+    const toggleCard = (): void => {
+      this.setExpandedPlan(this.expandedPlanId === plan.id ? null : plan.id);
+    };
+    header.addEventListener("click", toggleCard);
+    header.addEventListener("keydown", (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleCard();
+      }
+    });
 
-    const chips = card.createDiv({ cls: "snapvault-chips" });
+    // Everything below the summary row is hidden until this card is expanded.
+    const details = card.createDiv({ cls: "snapvault-plan-details" });
+    details.id = detailsId;
+    const chips = details.createDiv({ cls: "snapvault-chips" });
     for (const text of [
       scopeSummary(plan),
       scheduleSummary(plan),
@@ -206,14 +251,14 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       chips.createSpan({ cls: "snapvault-chip", text });
     }
 
-    const stateBox = card.createDiv({ cls: "snapvault-state-box" });
+    const stateBox = details.createDiv({ cls: "snapvault-state-box" });
     const stateEl = stateBox.createDiv({ cls: "snapvault-state-line is-primary" });
     const scheduleEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const verifyEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const readableEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const errorEl = stateBox.createDiv({ cls: "snapvault-state-error" });
 
-    const footer = card.createDiv({ cls: "snapvault-card-footer" });
+    const footer = details.createDiv({ cls: "snapvault-card-footer" });
     const actions = footer.createDiv({ cls: "snapvault-actions" });
     const manage = footer.createDiv({ cls: "snapvault-manage-actions" });
     const addAction = (
@@ -236,13 +281,28 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     this.liveCards.set(plan.id, { badge, stateEl, scheduleEl, verifyEl, readableEl, errorEl });
   }
 
+  /** Accordion behavior: keep one plan open at a time; closing all is allowed. */
+  private setExpandedPlan(planId: string | null): void {
+    this.expandedPlanId = planId;
+    this.containerEl.querySelectorAll<HTMLElement>(".snapvault-plan-card").forEach((card) => {
+      const expanded = card.dataset.planId === planId;
+      card.toggleClass("is-expanded", expanded);
+      const header = card.querySelector<HTMLElement>(".snapvault-plan-toggle");
+      header?.setAttribute("aria-expanded", String(expanded));
+      const label = card.querySelector<HTMLElement>(".snapvault-plan-disclosure-label");
+      if (label) label.setText(tr(expanded ? "收起" : "详情", expanded ? "Collapse" : "Details"));
+      const chevron = card.querySelector<HTMLElement>(".snapvault-plan-chevron");
+      if (chevron) setIcon(chevron, expanded ? "chevron-up" : "chevron-down");
+    });
+  }
+
   private renderInfoGrid(page: HTMLElement): void {
     const grid = page.createDiv({ cls: "snapvault-info-grid" });
     const info = (icon: string, title: string, text: string): void => {
       const card = grid.createDiv({ cls: "snapvault-info-card" });
       const iconEl = card.createDiv({ cls: "snapvault-info-icon" });
       setIcon(iconEl, icon);
-      card.createEl("h4", { text: title });
+      this.renderSettingHeading(card, title, "snapvault-info-heading");
       card.createEl("p", { text });
     };
     info(
@@ -322,7 +382,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     for (const plan of this.plugin.settings.plans) {
       const refs = this.liveCards.get(plan.id);
       if (!refs) continue;
-      const runtime = this.plugin.localState.plans[plan.id] as PlanRuntimeState | undefined;
+      const runtime = this.plugin.localState.plans[plan.id];
       const status = statusView(plan, runtime, active);
       refs.badge.className = `snapvault-badge is-${status.tone}`;
       refs.badge.setText(status.label);
@@ -357,7 +417,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       if (runtime?.lastCleanupError) errorParts.push(tr(`上次清理失败：${runtime.lastCleanupError}`, `Last cleanup failed: ${runtime.lastCleanupError}`));
       if (runtime?.lastReadableError) errorParts.push(tr(`可读备份文件夹生成失败：${runtime.lastReadableError}`, `Readable backup folder generation failed: ${runtime.lastReadableError}`));
       refs.errorEl.setText(errorParts.join("\n"));
-      refs.errorEl.style.display = errorParts.length > 0 ? "" : "none";
+      refs.errorEl.toggleClass("snapvault-is-hidden", errorParts.length === 0);
       if (active?.planId === plan.id) {
         refs.stateEl.setText(activeDescription(active));
         refs.scheduleEl.setText(tr("任务运行时请保持 Obsidian 打开；中断不会破坏已有恢复点。", "Keep Obsidian open while a task runs; interruption never damages existing recovery points."));

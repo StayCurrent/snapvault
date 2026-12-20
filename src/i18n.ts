@@ -40,7 +40,7 @@ const EN: Record<string, string> = {
   "SnapVault 并非 Obsidian 官方备份插件，与 Obsidian 官方不存在隶属、合作或背书关系。受 Obsidian、操作系统、插件或云服务版本差异影响，备份或恢复仍可能出现错误。使用者需要自行注意日常备份，并定期验证恢复，避免出现文件丢失。":
     "IMPORTANT: SnapVault is not an official Obsidian backup plugin and is not affiliated with, endorsed by, or partnered with Obsidian. Backup or restore may still fail because of differences in Obsidian, operating-system, plugin, or cloud-service versions. You must maintain your own backups and verify restores regularly to avoid data loss.",
   "备份计划": "Backup plans",
-  "每个计划独立保存定时规则、保留策略、凭据和备份历史。": "Each plan keeps its own schedule, retention rules, credentials, and backup history.",
+  "每个计划独立保存定时规则、保留策略、凭据和备份历史。卡片默认折叠，点击标题可展开完整详情与操作。": "Each plan keeps its own schedule, retention rules, credentials, and backup history. Cards start collapsed—select a plan title to reveal its full details and actions.",
   "新建备份计划": "New backup plan",
   "开始保护你的知识库": "Start protecting your vault",
   "添加一个备份到的目标文件夹或阿里云 OSS Bucket，完成首次全量备份，再验证一次恢复。新设备也可以添加指向旧备份的目标，通过“从备份恢复”找回知识库。":

@@ -66,8 +66,13 @@ describe("plugin runtime orchestration", () => {
       name: "Runtime Test Plan",
       target: { kind: "local", path: targetPath },
       profile: "notes",
-      incrementalMinutes: 30,
-      dailyFull: true,
+      schedule: {
+        strategy: "full-and-incremental",
+        fullMode: "startup-catchup",
+        fullEvery: { value: 1, unit: "day" },
+        startupDelaySeconds: 10,
+        incrementalEvery: { value: 30, unit: "minute" },
+      },
       retention: { days: 15, minPoints: 3, graceDays: 7 },
     });
   }

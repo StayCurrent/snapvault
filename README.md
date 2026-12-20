@@ -16,7 +16,7 @@ SnapVault creates scheduled snapshots of your vault in a folder you choose or in
 
 **关键词 / Keywords:** 备份、全量、自定义、本地目录、远程OSS目录 / backup, full, custom, local folder, remote OSS directory.
 
-> **Status: 0.6.6 community-submission candidate.** The core backup/restore/retention engine, local target, OSS target (tested against an in-memory OSS-compatible transport), credential storage, scheduler logic, and UI all build and pass the automated test suite. It is **not yet published in the Obsidian Community directory**. Before submitting, a maintainer still needs to complete a live test against a real OSS bucket and a manual smoke test inside Obsidian desktop; see [Release checklist](docs/RELEASE-CHECKLIST.md).
+> **Status: 0.6.7 community-submission candidate.** The core backup/restore/retention engine, local target, OSS target (tested against an in-memory OSS-compatible transport), credential storage, scheduler logic, and UI all build and pass the automated test suite. It is **not yet published in the Obsidian Community directory**. Before submitting, a maintainer still needs to complete a live test against a real OSS bucket and a manual smoke test inside Obsidian desktop; see [Release checklist](docs/RELEASE-CHECKLIST.md).
 
 > **严正声明 / Important disclaimer:** SnapVault is **not** an official Obsidian backup plugin and has no affiliation, partnership, or endorsement from Obsidian. Version differences across Obsidian, operating systems, plugins, or cloud services can still cause backup or restore errors. You must keep your own day-to-day backup habits and periodically verify restore; do not rely on this plugin as your only safeguard against data loss.
 
@@ -30,7 +30,7 @@ SnapVault creates scheduled snapshots of your vault in a folder you choose or in
 - **Flexible schedules with day/hour/minute units.** Both strategies share the same full settings: either a fixed interval anchored to first startup/enable, or a startup check that runs a full after X seconds when the chosen interval has elapsed since the last full (1 day means “check today; catch up if no full has run today”). Hybrid adds an incremental interval counted from each full; it cannot exceed the full interval.
 - **Chinese / English interface.** Choose 简体中文 or English in the settings hero. The plugin settings page, plan editor, restore/backup dialogs, progress card, and the important disclaimer all have an English version.
 - **SnapVault brand mark and ribbon shortcut.** The logo is an upward backup arrow protected inside a shield. `assets/snapvault-logo.svg`, `assets/snapvault-logo-512.png`, `assets/snapvault-logo-1024.png`, and `assets/snapvault-logo.png` provide the full-colour brand artwork for the README and Obsidian Community listing. In the app, a theme-aware monochrome version is registered with `addIcon` and placed on Obsidian's left ribbon with `addRibbonIcon`; clicking the SnapVault icon opens its settings. Users can still reorder or hide it through Obsidian's ribbon controls, so the Settings entry and command palette remain available.
-- **Distinct, space-saving plan list.** 0.6.6 places plans inside a tinted teal-edge panel. A collapsed plan is a compact summary row (icon, name, status badge, destination, Details chevron); all chips, runtime/verification details and action buttons are revealed only when the row is clicked or activated with Enter/Space. One plan expands at a time, and the expanded card gets a stronger accent border and shadow.
+- **Distinct, space-saving plan list.** 0.6.7 places plans inside a tinted teal-edge panel. A collapsed plan is a compact summary row (icon, name, status badge, destination, Details chevron); all chips, runtime/verification details and action buttons are revealed only when the row is clicked or activated with Enter/Space. One plan expands at a time, and the expanded card gets a stronger accent border and shadow.
 - **Always-visible progress.** While a backup, verification, or restore runs, a compact percentage/progress card is pinned to the top-right of the Obsidian window via `document.body`, so it remains visible after closing SnapVault settings or switching views.
 - **Two targets in 1.0.** A local/external/NAS-mounted folder, or Alibaba Cloud OSS using your own private bucket and least-privilege RAM credentials.
 - **Restore without overwriting your vault.** Restore an entire snapshot or selected paths into a **new folder outside the current vault**. Bytes are downloaded into a staging directory and verified before anything is published. Your live vault is never modified.
@@ -174,7 +174,7 @@ If the destination only contains old `vs-<id>/objects`, `vs-<id>/snapshots`, or 
 
 1. Open Obsidian's vault switcher. Make sure the active vault is the real vault (for example `D:\Notes\MyObsidian`), not a backup copy such as `…\MyObsidian-backups\tmp`.
 2. A backup copy may contain an old `.obsidian/plugins/snapvault*` bundle. If that copy is opened as a vault, Obsidian can run the old SnapVault copy and it may keep backing up into the same destination, producing legacy `vs-*` layout and old UI behaviour. Disable/remove that old plugin from the backup copy, remove the copy from the vault list, and do not leave it running.
-3. Confirm the real vault's plugin folder contains 0.6.6 (`manifest.json` version and `main.js` with the 0.6.6 banner), preferably installed at `.obsidian/plugins/snapvault-backup/`. Reload Obsidian after replacing plugin files.
+3. Confirm the real vault's plugin folder contains 0.6.7 (`manifest.json` version and `main.js` with the 0.6.7 banner), preferably installed at `.obsidian/plugins/snapvault-backup/`. Reload Obsidian after replacing plugin files.
 4. Because the internal layout moved to `.snapvault/<set>/` in 0.3, old `vs-*` folders are not migrated. Create/select a new empty destination folder (or clean an old test destination after confirming it is not needed), update the plan, save, then explicitly click **立即备份…** and run a full backup.
 5. After success, the destination should show a `.snapvault/` internal folder plus a readable folder such as `20261219170623427_全量/` containing the original `.md` tree. If not, check the plan card for the separate readable-folder error and report the exact `main.js` banner/version and plan settings.
 
@@ -218,7 +218,7 @@ tests/          in-memory OSS transport, local integration tests, injected failu
 
 ## Tested behaviour today
 
-The automated suite (52 tests at this commit) covers:
+The automated suite (53 tests at this commit) covers:
 
 - Snapshot checksums, tamper detection, path traversal/duplicate/path-conflict rejection.
 - Full → incremental with edits, additions, deletions, folder removal/rename and attachment move; empty directories; restore of latest and old recovery points.
@@ -234,6 +234,7 @@ The automated suite (52 tests at this commit) covers:
 - Top-right progress percentage mapping across backup/verify/restore phases.
 - Brand logo PNG dimensions/alpha-format and ribbon registration: the arrow/shield monochrome icon uses `currentColor`, is registered with `addIcon`, added with `addRibbonIcon`, and reused by the settings hero.
 - Settings layout: CSS class isolation between the hero logo container and Obsidian's custom-icon SVG class; plan cards collapse by default, expand one at a time on click/Enter/Space, and keep details/actions inside the hidden body.
+- Automated-review regression checks: no direct `.style.*` assignments in `src/`, no `document.createElement` in the overlay, settings headings use `Setting.setHeading`, no `!important` in styles, no redundant Obsidian word in the manifest description, and no deprecated public schedule inputs.
 - Marketplace-compliance checks: manifest identity/version, a single-line description within Obsidian's 250-character limit, no donation QR or payment-related bundled assets, no `fundingUrl` without a public support service, and bilingual descriptions/keywords kept in README.
 
 **Not yet verified in this environment:** a real Alibaba Cloud OSS bucket (no account/credentials were available) and an interactive Obsidian desktop session. The OSS wire format is exercised through an in-memory transport and official-documentation signature vectors, not live OSS. The Obsidian UI is type-checked against official API v1.16.0 and bundled, but not clicked through inside the app here. These are explicit release gates, not claims.

@@ -57,49 +57,35 @@ export class BackupProgressOverlay {
   private lastTitle = "";
 
   private mount(): void {
-    const root = document.createElement("div");
-    root.className = "snapvault-progress-overlay";
-    root.setAttribute("role", "status");
-    root.setAttribute("aria-live", "polite");
-    const top = document.createElement("div");
-    top.className = "snapvault-progress-top";
-    this.iconWrap = document.createElement("div");
-    this.iconWrap.className = "snapvault-progress-icon";
-    const copy = document.createElement("div");
-    copy.className = "snapvault-progress-copy";
-    const eyebrow = document.createElement("div");
-    eyebrow.className = "snapvault-progress-eyebrow";
-    eyebrow.textContent = "SnapVault";
-    this.titleEl = document.createElement("div");
-    this.titleEl.className = "snapvault-progress-title";
-    this.percentEl = document.createElement("div");
-    this.percentEl.className = "snapvault-progress-percent";
-    copy.append(eyebrow, this.titleEl);
-    top.append(this.iconWrap, copy, this.percentEl);
-    this.trackEl = document.createElement("div");
-    this.trackEl.className = "snapvault-progress-track";
-    this.trackEl.setAttribute("role", "progressbar");
-    this.trackEl.setAttribute("aria-valuemin", "0");
-    this.trackEl.setAttribute("aria-valuemax", "100");
-    this.fillEl = document.createElement("div");
-    this.fillEl.className = "snapvault-progress-fill";
-    this.trackEl.append(this.fillEl);
-    this.detailEl = document.createElement("div");
-    this.detailEl.className = "snapvault-progress-detail";
-    this.pathEl = document.createElement("div");
-    this.pathEl.className = "snapvault-progress-path";
-    root.append(top, this.trackEl, this.detailEl, this.pathEl);
-    document.body.append(root);
+    // Use Obsidian's DOM helpers (not document.createElement) for popout-safe,
+    // guideline-compliant construction. createDiv inserts each child directly.
+    const root = document.body.createDiv({
+      cls: "snapvault-progress-overlay",
+      attr: { role: "status", "aria-live": "polite" },
+    });
+    const top = root.createDiv({ cls: "snapvault-progress-top" });
+    this.iconWrap = top.createDiv({ cls: "snapvault-progress-icon" });
+    const copy = top.createDiv({ cls: "snapvault-progress-copy" });
+    copy.createDiv({ cls: "snapvault-progress-eyebrow", text: "SnapVault" });
+    this.titleEl = copy.createDiv({ cls: "snapvault-progress-title" });
+    this.percentEl = top.createDiv({ cls: "snapvault-progress-percent" });
+    this.trackEl = root.createDiv({
+      cls: "snapvault-progress-track",
+      attr: { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" },
+    });
+    this.fillEl = this.trackEl.createDiv({ cls: "snapvault-progress-fill" });
+    this.detailEl = root.createDiv({ cls: "snapvault-progress-detail" });
+    this.pathEl = root.createDiv({ cls: "snapvault-progress-path" });
     this.root = root;
   }
 
   private paint(icon: "archive-restore" | "shield-check" | "folder-open", title: string, detail: string, path: string, percent: number): void {
     if (!this.root || !this.percentEl || !this.titleEl || !this.detailEl || !this.pathEl || !this.fillEl || !this.trackEl) return;
-    this.root.style.display = "flex";
+    this.root.toggleClass("is-visible", true);
     setIcon(this.iconWrap!, icon);
     this.titleEl.textContent = title;
     this.percentEl.textContent = `${percent}%`;
-    this.fillEl.style.width = `${percent}%`;
+    this.fillEl.setCssStyles({ width: `${percent}%` });
     this.trackEl.setAttribute("aria-valuenow", String(percent));
     this.detailEl.textContent = detail;
     this.pathEl.textContent = path;
@@ -124,11 +110,11 @@ export class BackupProgressOverlay {
           100,
         );
         this.hideTimer = window.setTimeout(() => {
-          if (this.root) this.root.style.display = "none";
+          if (this.root) this.root.removeClass("is-visible");
           this.hideTimer = undefined;
         }, 1500);
       } else if (this.root) {
-        this.root.style.display = "none";
+        this.root.removeClass("is-visible");
       }
       return;
     }

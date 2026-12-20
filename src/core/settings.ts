@@ -209,21 +209,13 @@ export interface NewPlanInput {
   profile: BackupProfile;
   /** Defaults to "markdown": a browsable copy of .md source files, in addition to the versioned snapshot. */
   readableBackups?: ReadableBackupMode;
-  /** Preferred new schedule object. Legacy fields below are accepted for older callers/tests. */
+  /** Optional schedule input; omitted fields use the default schedule. */
   schedule?: Partial<BackupSchedule>;
   strategy?: BackupStrategy;
   fullMode?: FullScheduleMode;
   fullEvery?: TimeSpan;
   incrementalEvery?: TimeSpan;
   startupDelaySeconds?: number;
-  /** @deprecated use fullEvery + startupDelaySeconds / incrementalEvery */
-  incrementalMinutes?: number;
-  /** @deprecated use fullMode */
-  dailyFull?: boolean;
-  /** @deprecated use fullEvery */
-  fullEveryDays?: number;
-  /** @deprecated use fullMode */
-  runFullOnStartup?: boolean;
   retention: RetentionConfig;
   enabled?: boolean;
   now?: Date;
@@ -232,22 +224,12 @@ export interface NewPlanInput {
 export function createBackupPlan(input: NewPlanInput): BackupPlan {
   const now = input.now ?? new Date();
   const defaults = defaultBackupSchedule();
-  const legacySchedule = {
+  const schedule = {
     strategy: input.strategy ?? defaults.strategy,
-    fullMode:
-      input.fullMode ??
-      (input.runFullOnStartup === true || input.dailyFull === true
-        ? "startup-catchup"
-        : input.runFullOnStartup === false || input.dailyFull === false
-          ? "interval"
-          : defaults.fullMode),
-    fullEvery: input.fullEvery ?? { value: input.fullEveryDays ?? defaults.fullEvery.value, unit: "day" as const },
+    fullMode: input.fullMode ?? defaults.fullMode,
+    fullEvery: input.fullEvery ?? defaults.fullEvery,
     startupDelaySeconds: input.startupDelaySeconds ?? defaults.startupDelaySeconds,
-    incrementalEvery:
-      input.incrementalEvery ??
-      (input.incrementalMinutes !== undefined
-        ? { value: input.incrementalMinutes, unit: "minute" as const }
-        : defaults.incrementalEvery),
+    incrementalEvery: input.incrementalEvery ?? defaults.incrementalEvery,
   };
   return validateBackupPlan({
     id: derivePlanId(),
@@ -256,7 +238,7 @@ export function createBackupPlan(input: NewPlanInput): BackupPlan {
     target: input.target,
     profile: input.profile,
     readableBackups: input.readableBackups ?? "markdown",
-    schedule: { ...legacySchedule, ...input.schedule },
+    schedule: { ...schedule, ...input.schedule },
     retention: input.retention,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),

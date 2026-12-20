@@ -19,14 +19,22 @@ export interface RestoreOptions {
   onProgress?: (progress: BackupProgress) => void;
 }
 
-const WINDOWS_INVALID_SEGMENT = /[<>:"|?*\u0000-\u001f]/;
+const WINDOWS_INVALID_SEGMENT = /[<>:"|?*]/;
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    if (value.charCodeAt(index) <= 0x1f) return true;
+  }
+  return false;
+}
 
 function assertPortableForCurrentOs(relative: string): void {
   if (process.platform !== "win32") return;
   for (const segment of relative.split("/")) {
     if (
       WINDOWS_INVALID_SEGMENT.test(segment) ||
+      hasControlCharacter(segment) ||
       segment.endsWith(".") ||
       segment.endsWith(" ") ||
       WINDOWS_RESERVED.test(segment)

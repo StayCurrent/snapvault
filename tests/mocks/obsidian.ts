@@ -32,6 +32,9 @@ export class Plugin {
   }
   addSettingTab(_tab: unknown): void {}
   addCommand(_command: unknown): void {}
+  addRibbonIcon(_icon: string, _title: string, _callback: () => void): { remove(): void } {
+    return { remove(): void {} };
+  }
 }
 
 export class PluginSettingTab {
@@ -56,6 +59,8 @@ export class Modal {
 export class Setting {}
 
 export function setIcon(_parent: unknown, _icon: string): void {}
+
+export function addIcon(_name: string, _svgContent: string): void {}
 
 export async function requestUrl(): Promise<never> {
   throw new Error("Network is not available in this host double");

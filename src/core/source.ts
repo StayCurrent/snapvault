@@ -178,7 +178,11 @@ export async function readSourceFile(
       };
     }
     if (attempt < 2) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      await new Promise<void>((resolve) => {
+        const delay = 25 * (attempt + 1);
+        if (typeof window !== "undefined") window.setTimeout(resolve, delay);
+        else globalThis.setTimeout(resolve, delay);
+      });
     }
   }
   throw new SnapVaultError(

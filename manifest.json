@@ -1,9 +1,9 @@
 {
   "id": "snapvault-backup",
   "name": "SnapVault",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "minAppVersion": "1.11.4",
-  "description": "Back up your Obsidian vault on a schedule. Choose full-only or full plus timed incremental backups, local folders or Alibaba Cloud OSS storage, and automatic cleanup of old recovery points to protect your notes from data loss.",
+  "description": "Back up your vault on a schedule. Choose full-only or full plus timed incremental backups, local folders or Alibaba Cloud OSS storage, and automatic cleanup of old recovery points to protect your notes from data loss.",
   "author": "SnapVault Contributors",
   "isDesktopOnly": true
 }
