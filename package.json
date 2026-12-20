@@ -1,0 +1,35 @@
+{
+  "name": "snapvault-backup",
+  "version": "0.6.3",
+  "private": true,
+  "description": "SnapVault — 一款面向 Obsidian 库的定时备份插件 / a scheduled backup plugin for Obsidian vaults.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "备份",
+    "全量",
+    "自定义",
+    "本地目录",
+    "远程OSS目录",
+    "Obsidian",
+    "backup",
+    "OSS"
+  ],
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "esbuild": "0.28.2",
+    "obsidian": "1.16.0",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  }
+}
