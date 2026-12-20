@@ -42,7 +42,7 @@ Create a dedicated RAM user for SnapVault, create an AccessKey for that user, an
 Notes:
 
 - Keep the bucket **private**. Do not enable public read or list access.
-- The plugin uses `ListObjectsV2`, `GetObject` (and `HEAD`), `PutObject`, and `DeleteObject`. It does not use multipart, copy, ACL, lifecycle, or bucket-info APIs in 0.6.7.
+- The plugin uses `ListObjectsV2`, `GetObject` (and `HEAD`), `PutObject`, and `DeleteObject`. It does not use multipart, copy, ACL, lifecycle, or bucket-info APIs in 0.6.8.
 - `ListObjects` is a bucket-level action; the `oss:Prefix` condition above restricts listing to the backup prefix. If your account setup rejects that condition, remove the condition for evaluation only, understand that the credential can then list that bucket, and keep object read/write/delete scoped to the prefix. Verify the final policy with Alibaba Cloud's RAM policy simulator before using a real vault.
 - The plugin only writes below `<prefix>/<backup-set-id>/` and a temporary probe below `<prefix>/.snapvault-probe/`, and only deletes objects in its own backup-set namespace or its probe. The bucket policy is the stronger boundary and should scope the credential to the prefix.
 - Use a dedicated RAM user. Never paste an Alibaba Cloud root-account AccessKey into any plugin.

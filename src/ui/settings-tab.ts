@@ -58,9 +58,10 @@ export class SnapVaultSettingTab extends PluginSettingTab {
 
     const page = containerEl.createDiv({ cls: "snapvault-page" });
     this.renderHero(page);
+    // Plans are the primary workspace, so place them directly below the hero.
+    this.renderPlansSection(page);
     this.renderStats(page);
     this.renderDisclaimer(page);
-    this.renderPlansSection(page);
     this.renderInfoGrid(page);
 
     const privacy = page.createDiv({ cls: "snapvault-privacy" });
@@ -173,9 +174,18 @@ export class SnapVaultSettingTab extends PluginSettingTab {
   }
 
   private renderPlansSection(page: HTMLElement): void {
-    const sectionHead = page.createDiv({ cls: "snapvault-section-head" });
-    const headingCopy = sectionHead.createDiv();
-    this.renderSettingHeading(headingCopy, "备份计划", "snapvault-section-title");
+    const section = page.createDiv({ cls: "snapvault-plans-section" });
+    const sectionHead = section.createDiv({ cls: "snapvault-section-head snapvault-plans-head" });
+    const plansIcon = sectionHead.createDiv({ cls: "snapvault-plans-heading-icon" });
+    setIcon(plansIcon, "archive-restore");
+    const headingCopy = sectionHead.createDiv({ cls: "snapvault-plans-heading-copy" });
+    const titleLine = headingCopy.createDiv({ cls: "snapvault-plans-title-line" });
+    this.renderSettingHeading(titleLine, "备份计划", "snapvault-section-title");
+    const planCount = this.plugin.settings.plans.length;
+    titleLine.createSpan({
+      cls: "snapvault-plans-count",
+      text: tr(`${planCount} 个计划`, `${planCount} ${planCount === 1 ? "plan" : "plans"}`),
+    });
     headingCopy.createEl("p", {
       cls: "snapvault-section-subtitle",
       text: "每个计划独立保存定时规则、保留策略、凭据和备份历史。卡片默认折叠，点击标题可展开完整详情与操作。",
@@ -187,7 +197,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     addButton.addEventListener("click", () => this.openEditor(undefined));
 
     if (this.plugin.settings.plans.length === 0) {
-      const empty = page.createDiv({ cls: "snapvault-empty" });
+      const empty = section.createDiv({ cls: "snapvault-empty" });
       const emptyIcon = empty.createDiv({ cls: "snapvault-empty-icon" });
       setIcon(emptyIcon, "archive-restore");
       this.renderSettingHeading(empty, "开始保护你的知识库", "snapvault-empty-heading");
@@ -198,7 +208,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       primary.addEventListener("click", () => this.openEditor(undefined));
       return;
     }
-    const cards = page.createDiv({ cls: "snapvault-plan-list" });
+    const cards = section.createDiv({ cls: "snapvault-plan-list" });
     for (const plan of this.plugin.settings.plans) this.renderPlanCard(cards, plan);
   }
 

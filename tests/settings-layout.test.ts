@@ -37,7 +37,18 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     expect(css).toMatch(/\.snapvault-card\s*\{[^}]*padding:\s*0/s);
     expect(css).toMatch(/\.snapvault-plan-header\s*\{[^}]*align-items:\s*center/s);
     expect(css).toContain("border-left: 4px solid var(--sv-accent)");
-    expect(css).toMatch(/\.snapvault-plan-list\s*\{[^}]*radial-gradient/s);
+    expect(css).toMatch(/\.snapvault-plans-section\s*\{[^}]*radial-gradient/s);
+    expect(ui).toContain('const section = page.createDiv({ cls: "snapvault-plans-section" })');
+    expect(ui).toContain('cls: "snapvault-plans-count"');
+    expect(ui).toContain('cls: "snapvault-plans-heading-icon"');
+    // Plans are the primary workspace directly under the hero, before stats/disclaimer.
+    const order = ["this.renderHero(page)", "this.renderPlansSection(page)", "this.renderStats(page)", "this.renderDisclaimer(page)"]
+      .map((call) => ui.indexOf(call));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Calmer deep-green hero palette: one restrained gradient, no decorative dots.
+    expect(css).toContain("#173d3c 0%, #1b4c47 55%, #1d5750 100%");
+    expect(css).not.toContain(".snapvault-hero::after");
   });
 
   it("uses Obsidian CSS helpers and Setting.setHeading for automated-review compliance", async () => {

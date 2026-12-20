@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0 — 2026-12-20 (first stable release candidate)
+
+### Added
+
+- **Optional public support page:** `manifest.json` now includes `"fundingUrl": "https://afdian.com/a/staycurrent"`. Added `.github/FUNDING.yml` with the same Afdian custom URL, package `funding`, README support link/disclosure, Privacy disclosure, and a Chinese funding guide covering mainland-friendly options and configuration.
+- Funding remains entirely voluntary and outside the plugin: no QR code, donate button, payment form, paid tier, feature lock, or payment-data handling is embedded. Obsidian Community listing/GitHub show the external link; users can choose to visit Afdian. The author still needs to add the same URL under community Profile → Funding links.
+- Version promoted to **1.0.0** across manifest/package/package-lock/versions/docs/build banner. `minAppVersion` remains 1.11.4. Full bilingual descriptions/keywords stay in README/hero; manifest keeps the approved 217-character English description without the redundant word “Obsidian”.
+- Tests updated to assert manifest/package/funding metadata exact URL and version 1.0.0; 53 tests across eleven files.
+
+### Release notes
+
+- This is the first stable release candidate intended for the Obsidian Community directory. Automated typecheck/build/tests pass; real OSS round-trip and a manual desktop UI smoke test remain maintainer release checks and must not be represented as completed by the author unless actually done.
+
+## 0.6.8 — 2026-12-20 (calmer homepage, emphasized plans, funding guidance)
+
+### Changed
+
+- **Simpler deep-green hero:** removed the bright multi-radial mint glow and dotted overlay; the hero now uses one restrained deep forest-green gradient (`#173d3c → #1b4c47 → #1d5750`) with a subtle low-contrast border/shadow. Padding and muted English lead text were reduced slightly. The brand medallion and logo remain.
+- **Backup plans are now the primary workspace:** moved the plan section directly below the hero (ahead of stats/disclaimer/info). Added a dedicated `snapvault-plans-section` highlighted panel, teal gradient archive icon, larger/tighter section title, and a live plan-count pill. The tinted background moved from the inner list to the outer section to avoid nested panels; card accent stripes, compact summary rows and click/keyboard accordion behavior remain. Mobile header becomes a two-column icon/copy grid with full-width New plan button.
+- Added [Chinese funding guide](docs/赞助与Funding链接指南.md) covering compliant ways for a mainland developer to accept voluntary tips: 爱发电 as a mainland-friendly public support page, GitHub Sponsors if eligible, or Ko-fi/BMC where payment rails work. No in-app QR/payment UI was restored; manifest currently has no fundingUrl until a real public URL exists. Once provided: add `fundingUrl` in manifest, add same URL under community Profile → Funding links, optionally link in README, bump version and publish new GitHub Release.
+- Documentation version references synced. Typecheck/build pass; 53 tests across eleven files still pass.
+
 ## 0.6.7 — 2026-12-20 (Obsidian automated-review errors fixed)
 
 ### Fixed — blocking automated checks

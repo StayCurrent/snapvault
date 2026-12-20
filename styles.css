@@ -33,26 +33,14 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  padding: 30px 32px 28px;
-  border-radius: 22px;
+  padding: 26px 30px 25px;
+  border-radius: 20px;
   color: #f0fdfa;
-  background:
-    radial-gradient(circle at 88% 12%, rgba(94, 234, 212, 0.34), transparent 36%),
-    radial-gradient(circle at 8% 110%, rgba(45, 212, 191, 0.22), transparent 42%),
-    linear-gradient(135deg, #0b2f35 0%, #0f5f5a 52%, #0f766e 100%);
-  box-shadow: 0 18px 42px rgba(8, 47, 52, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.snapvault-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.22;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.7px, transparent 0.7px);
-  background-size: 18px 18px;
-  mask-image: linear-gradient(100deg, transparent 5%, #000 70%, transparent 100%);
+  /* Calm, low-contrast deep green: one restrained gradient, no bright glow
+     or decorative pattern competing with the backup plans below. */
+  background: linear-gradient(155deg, #173d3c 0%, #1b4c47 55%, #1d5750 100%);
+  border: 1px solid rgba(204, 251, 241, 0.12);
+  box-shadow: 0 12px 28px rgba(8, 47, 52, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .snapvault-brand-row {
@@ -223,7 +211,7 @@
 .snapvault-hero-lead.is-english {
   margin-top: 6px;
   max-width: 720px;
-  color: rgba(236, 254, 255, 0.63);
+  color: rgba(236, 254, 255, 0.58);
   font-size: 0.75rem;
   line-height: 1.58;
 }
@@ -472,12 +460,73 @@
   margin-top: 6px;
 }
 
+.snapvault-plans-head {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.snapvault-plans-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  color: #f0fdfa;
+  background: linear-gradient(145deg, #0f766e, #0d9488);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.snapvault-plans-heading-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+
+.snapvault-plans-heading-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.snapvault-plans-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.snapvault-plans-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--sv-accent-strong);
+  background: var(--sv-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--sv-accent) 24%, transparent);
+  font-size: 0.7rem;
+  font-weight: 680;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.snapvault-plans-section {
+  position: relative;
+  padding: 17px 17px 18px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--sv-accent) 34%, var(--sv-border));
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--sv-accent) 13%, transparent), transparent 34%),
+    color-mix(in srgb, var(--background-secondary) 76%, var(--background-primary));
+  box-shadow: 0 12px 28px rgba(15, 118, 110, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
 .snapvault-section-head .snapvault-section-title .setting-item-name {
   margin: 0;
   padding: 0;
-  font-size: 1.22rem;
-  font-weight: 720;
-  letter-spacing: -0.02em;
+  font-size: 1.42rem;
+  font-weight: 760;
+  letter-spacing: -0.028em;
   color: var(--text-normal);
 }
 
@@ -492,13 +541,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
-  border-radius: 20px;
-  border: 1px solid color-mix(in srgb, var(--sv-accent) 24%, var(--sv-border));
-  background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--sv-accent) 10%, transparent), transparent 29%),
-    color-mix(in srgb, var(--background-secondary) 80%, var(--background-primary));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .snapvault-card {
@@ -1546,8 +1588,25 @@
     flex-direction: column;
   }
 
+  .snapvault-plans-head {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .snapvault-plans-head .is-add-plan {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .snapvault-plans-section {
+    padding: 13px;
+    border-radius: 18px;
+  }
+
   .snapvault-plan-list {
-    padding: 8px;
     gap: 8px;
   }
 
