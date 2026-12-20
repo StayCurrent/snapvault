@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 — 2026-12-20 (author identity)
+
+- **Public author is now StayCurrent:** `manifest.json` `author` changed from the generic placeholder “SnapVault Contributors” to `StayCurrent`, with `"authorUrl": "https://github.com/StayCurrent"`. `package.json` adds matching `author` and homepage; version/lockfile/versions/docs synchronized to 1.0.2.
+- The plugin behavior/UI and funding configuration are unchanged from 1.0.1: Afdian fundingUrl remains configured, sponsor card remains an external link only, neutral homepage and compact accordion plans remain.
+- Tests assert manifest author/authorUrl and package author at 1.0.2; 54 tests across eleven files.
+- After publishing the new GitHub Release, the Obsidian listing may still show Owner/Attribution from the community directory profile. Set Profile → Display name to StayCurrent if it differs, and wait for the directory to scan the new release.
+
 ## 1.0.1 — 2026-12-20 (homepage palette, form visibility, sponsor area)
 
 ### Fixed

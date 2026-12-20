@@ -1,9 +1,11 @@
 {
   "name": "snapvault-backup",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "SnapVault — 一款面向 Obsidian 库的定时备份插件 / a scheduled backup plugin for Obsidian vaults.",
   "license": "MIT",
+  "author": "StayCurrent",
+  "homepage": "https://github.com/StayCurrent",
   "funding": "https://afdian.com/a/staycurrent",
   "type": "module",
   "keywords": [
