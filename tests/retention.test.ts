@@ -88,6 +88,9 @@ describe("retention and garbage collection", () => {
     expect(first.removedSnapshotIds).toEqual([day0.id]);
     expect(first.retainedSnapshotIds).toEqual([day3.id, day2.id, day1.id]);
     expect(first.deletedObjectHashes).toEqual([]);
+    expect(first.pendingTrashSnapshots).toBe(1);
+    expect(first.pendingGcBytes).toBe(0);
+    expect(first.purgedTrashSnapshots).toBe(0);
     expect(await repo.listSnapshotIds()).toEqual([day3.id, day2.id, day1.id]);
     expect(await exists(path.join(targetRoot, ...snapshotKey(SET_ID, day0.id).split("/")))).toBe(false);
     expect(await exists(path.join(targetRoot, ...trashSnapshotKey(SET_ID, day0.id).split("/")))).toBe(true);
@@ -105,6 +108,9 @@ describe("retention and garbage collection", () => {
     expect(await exists(path.join(targetRoot, ...trashSnapshotKey(SET_ID, day1.id).split("/")))).toBe(true);
     expect(second.pendingGcHashes).toContain(day0Hash);
     expect(second.deletedObjectHashes).toEqual([]);
+    expect(second.pendingTrashSnapshots).toBe(1);
+    expect(second.pendingGcBytes).toBe(Buffer.byteLength(`version zero ${"x".repeat("zero".length)}`));
+    expect(second.purgedTrashSnapshots).toBe(1);
     expect(await exists(path.join(targetRoot, ...repo.objectKey(day0Hash).split("/")))).toBe(true);
     const marker = await repo.readGcMarker(day0Hash);
     expect(marker?.markedAt).toBe(atDay14.toISOString());
@@ -113,6 +119,10 @@ describe("retention and garbage collection", () => {
     const third = await applyRetention(repo, atDay22, policy);
     expect(third.deletedObjectHashes).toContain(day0Hash);
     expect(third.freedBytes).toBe(Buffer.byteLength(`version zero ${"x".repeat("zero".length)}`));
+    expect(third.pendingTrashSnapshots).toBe(0);
+    expect(third.purgedTrashSnapshots).toBe(1);
+    expect(third.pendingGcHashes).toContain(day1Hash);
+    expect(third.pendingGcBytes).toBe(Buffer.byteLength(`version one ${"x".repeat("one".length)}`));
     expect(await exists(path.join(targetRoot, ...repo.objectKey(day0Hash).split("/")))).toBe(false);
     expect(await exists(path.join(targetRoot, ...repo.objectKey(day1Hash).split("/")))).toBe(true);
     expect(await repo.readGcMarker(day0Hash)).toBeNull();
@@ -134,6 +144,8 @@ describe("retention and garbage collection", () => {
 
     const marked = await applyRetention(repo, now, policy);
     expect(marked.pendingGcHashes).toContain(orphan);
+    expect(marked.pendingGcBytes).toBe(orphanBytes.byteLength);
+    expect(marked.pendingTrashSnapshots).toBe(0);
     expect(await exists(path.join(targetRoot, ...repo.objectKey(orphan).split("/")))).toBe(true);
     expect((await repo.readGcMarker(orphan))?.markedAt).toBe(now.toISOString());
 
@@ -143,6 +155,41 @@ describe("retention and garbage collection", () => {
     expect(await exists(path.join(targetRoot, ...repo.objectKey(orphan).split("/")))).toBe(false);
     expect((await repo.listSnapshotIds())).toEqual([run.id]);
     expect(await repo.readGcMarker(hashOf(run, "keep.md"))).toBeNull();
+  });
+
+  it("explicit purgeAll skips both grace periods only for expired data while keeping retained and shared objects", async () => {
+    const day0 = await snapshot("zero", 0);
+    const day1 = await snapshot("one", DAY);
+    const day2 = await snapshot("two", 2 * DAY);
+    const repo = new BackupRepository(target, SET_ID);
+    const sharedHash = hashOf(day2, "keep.md");
+    const day0Hash = hashOf(day0, "journal.md");
+    const day1Hash = hashOf(day1, "journal.md");
+    const day2Hash = hashOf(day2, "journal.md");
+    const orphan = "e".repeat(64);
+    await target.put(repo.objectKey(orphan), new TextEncoder().encode("orphan from interrupted upload"));
+    const atDay2 = new Date(base.getTime() + 2 * DAY);
+
+    const purged = await applyRetention(repo, atDay2, { days: 1, minPoints: 1, graceDays: 7 }, { purgeAll: true });
+    expect(purged.removedSnapshotIds).toEqual([day0.id]);
+    expect(purged.deletedObjectHashes).toEqual(expect.arrayContaining([day0Hash, orphan]));
+    expect(purged.deletedObjectHashes).not.toContain(day1Hash);
+    expect(purged.deletedObjectHashes).not.toContain(day2Hash);
+    expect(purged.deletedObjectHashes).not.toContain(sharedHash);
+    expect(purged.freedBytes).toBeGreaterThanOrEqual(
+      Buffer.byteLength(`version zero ${"x".repeat("zero".length)}`) + Buffer.byteLength("orphan from interrupted upload"),
+    );
+    expect(purged.pendingTrashSnapshots).toBe(0);
+    expect(purged.pendingGcHashes).toEqual([]);
+    expect(purged.pendingGcBytes).toBe(0);
+    expect(await repo.listSnapshotIds()).toEqual([day2.id, day1.id]);
+    expect(await repo.listTrashSnapshots()).toEqual([]);
+    expect(await exists(path.join(targetRoot, ...repo.objectKey(day0Hash).split("/")))).toBe(false);
+    expect(await exists(path.join(targetRoot, ...repo.objectKey(orphan).split("/")))).toBe(false);
+    expect(await exists(path.join(targetRoot, ...repo.objectKey(day1Hash).split("/")))).toBe(true);
+    expect(await exists(path.join(targetRoot, ...repo.objectKey(day2Hash).split("/")))).toBe(true);
+    expect(await exists(path.join(targetRoot, ...repo.objectKey(sharedHash).split("/")))).toBe(true);
+    expect(await repo.listGcMarkers()).toEqual([]);
   });
 
   it("aborts cleanup before deleting anything when any active manifest is corrupt", async () => {

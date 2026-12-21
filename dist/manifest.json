@@ -1,0 +1,9 @@
+{
+  "id": "snapvault-backup",
+  "name": "SnapVault",
+  "version": "0.1.0",
+  "minAppVersion": "1.11.4",
+  "description": "Verifiable full and incremental vault backups to local folders or Alibaba Cloud OSS, with safe retention and restore.",
+  "author": "SnapVault Contributors",
+  "isDesktopOnly": true
+}

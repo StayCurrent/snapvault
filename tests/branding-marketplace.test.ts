@@ -13,7 +13,7 @@ describe("SnapVault identity and community-marketplace compliance", () => {
     expect(manifest.name).toBe("SnapVault");
     expect(manifest.id).toBe("snapvault-backup");
     expect(manifest.isDesktopOnly).toBe(true);
-    expect(manifest.version).toBe("1.0.2");
+    expect(manifest.version).toBe("1.1.0");
     expect(manifest.author).toBe("StayCurrent");
     expect(manifest.authorUrl).toBe("https://github.com/StayCurrent");
     expect(typeof manifest.description).toBe("string");
@@ -54,7 +54,7 @@ describe("SnapVault identity and community-marketplace compliance", () => {
 
     const packageJson = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")) as Record<string, unknown>;
     expect(packageJson.name).toBe("snapvault-backup");
-    expect(packageJson.version).toBe("1.0.2");
+    expect(packageJson.version).toBe("1.1.0");
     expect(packageJson.author).toBe("StayCurrent");
     expect(packageJson.funding).toBe("https://afdian.com/a/staycurrent");
     expect(packageJson.license).toBe("MIT");

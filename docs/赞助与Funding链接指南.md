@@ -3,7 +3,7 @@
 > 目标：在不违反 Obsidian Community 规则的前提下，接受用户自愿的“请作者喝杯咖啡”赞助。  
 > 重要原则：**用公开的第三方支持页面 URL，通过 manifest `fundingUrl` 和社区 Profile 的 Funding links 展示；不要把个人收款二维码、付款截图或支付表单嵌进插件。**
 >
-> **当前状态（1.0.2）：** 作者公开名已是 `StayCurrent`，GitHub 主页为 [https://github.com/StayCurrent](https://github.com/StayCurrent)。作者的爱发电公开支持页是 [https://afdian.com/a/staycurrent](https://afdian.com/a/staycurrent)，已写入 `manifest.json` 的 `fundingUrl` 与 `.github/FUNDING.yml`，并列为 npm package `funding` 字段。自 1.0.1 起主设置页底部有一张可选的“请作者喝咖啡”赞助卡片：它只读取 manifest 的 `fundingUrl`，以普通 HTTPS 外链在新标签页打开爱发电，不含二维码、内嵌支付页或付款表单。README 与隐私政策均明确披露此自愿赞助链接；不赞助不影响任何功能。
+> **当前状态（1.1.0）：** 作者公开名已是 `StayCurrent`，GitHub 主页为 [https://github.com/StayCurrent](https://github.com/StayCurrent)。作者的爱发电公开支持页是 [https://afdian.com/a/staycurrent](https://afdian.com/a/staycurrent)，已写入 `manifest.json` 的 `fundingUrl` 与 `.github/FUNDING.yml`，并列为 npm package `funding` 字段。自 1.0.1 起主设置页底部有一张可选的“请作者喝咖啡”赞助卡片：它只读取 manifest 的 `fundingUrl`，以普通 HTTPS 外链在新标签页打开爱发电，不含二维码、内嵌支付页或付款表单。README 与隐私政策均明确披露此自愿赞助链接；不赞助不影响任何功能。
 
 ## 1. Obsidian 允许什么
 
@@ -48,7 +48,7 @@
 - 使用需要登录或含追踪统计的短链接隐藏真实去向；`fundingUrl` 应是用户能看懂的去向。
 - 用虚假的“官方认证”“Obsidian 官方”名义募款；插件不是官方产品。
 
-## 3. SnapVault 1.0.2 已更新的文件
+## 3. SnapVault 1.1.0 已更新的文件
 
 三处（建议同时配置）：
 
@@ -79,7 +79,7 @@
 
 修改 manifest 属于插件发布内容变化：
 
-- 版本号已升为 `1.0.2`；manifest/package/package-lock/versions/构建产物/文档都已同步。以后修改 manifest 时仍须递增版本并创建新的 GitHub Release。
+- 版本号已升为 `1.1.0`；manifest/package/package-lock/versions/构建产物/文档都已同步。以后修改 manifest 时仍须递增版本并创建新的 GitHub Release。
 - 重跑测试/构建；manifest 描述仍需 ≤250 字符且不能含冗余 “Obsidian”。
 - 推送 GitHub 默认分支，创建新版本 tag/Release，上传 main.js、manifest.json、styles.css 三个独立附件。
 - 不要覆盖旧的失败/已发布 tag。
@@ -104,5 +104,5 @@ English:
 ## 6. 当前 SnapVault 状态与下一步
 
 - 已配置公开 URL `https://afdian.com/a/staycurrent` 到 manifest `fundingUrl`、`.github/FUNDING.yml`、package `funding` 和 README；主设置页底部显示可选赞助卡片并仅打开该公开外链。插件内仍无 QR/支付流程/付费功能，README 与隐私说明已披露。
-- 发布步骤：将 1.0.2 源码推送到 GitHub 默认分支 → 创建精确 tag `1.0.2` 的新 Release → 上传 `main.js`、`manifest.json`、`styles.css` 三个独立附件。不要复用旧 tag。
+- 发布步骤：将 1.1.0 源码推送到 GitHub 默认分支 → 创建精确 tag `1.1.0` 的新 Release → 上传 `main.js`、`manifest.json`、`styles.css` 三个独立附件。不要复用旧 tag。
 - 作者还需在 community.obsidian.md 的 Profile → Funding links 填入同一 URL；等待/请求审核新 Release 后，Obsidian 目录会显示支持链接。请自行确认爱发电页面公开可访问、说明透明且提现/税务合规。

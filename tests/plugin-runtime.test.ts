@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parsePlanExport, serializePlanExport } from "../src/core/plan-transfer";
 import { createBackupPlan } from "../src/core/settings";
 import type { BackupPlan } from "../src/core/types";
 import SnapVaultPlugin from "../src/main";
@@ -221,5 +222,41 @@ describe("plugin runtime orchestration", () => {
     // A restart within the 7-day full interval sees a recent full and schedules nothing.
     harness.scheduleStartupFullBackups();
     expect(harness.startupFullDue.has(saved.id)).toBe(false);
+  });
+
+  it("imports only the selected plans, starts them paused, and stores credentials only for selected OSS plans when exported", async () => {
+    const makeOss = (name: string, bucket: string): BackupPlan =>
+      createBackupPlan({
+        name,
+        target: { kind: "oss", region: "cn-hangzhou", bucket, prefix: "notes" },
+        profile: "notes",
+        retention: { days: 30, minPoints: 3, graceDays: 7 },
+        now: new Date("2026-12-21T01:00:00.000Z"),
+      });
+    const first = makeOss("Selected OSS plan", "selected-private-bucket");
+    const second = makeOss("Unselected OSS plan", "unselected-private-bucket");
+    const local = localPlan();
+    const firstCredential = { accessKeyId: "LTAI-selected", accessKeySecret: "selected-secret" };
+    const secondCredential = { accessKeyId: "LTAI-unselected", accessKeySecret: "unselected-secret", securityToken: "selected-out-token" };
+    const exported = serializePlanExport([first, second, local], new Date("2026-12-21T02:00:00.000Z"), {
+      includeSecrets: true,
+      getCredential: (id) => id === first.id ? firstCredential : id === second.id ? secondCredential : null,
+    });
+    const parsed = parsePlanExport(exported, [], new Date("2026-12-21T03:00:00.000Z"));
+    const selected = parsed.plans.filter((plan) => plan.name !== "Unselected OSS plan");
+    expect(selected).toHaveLength(2);
+    const imported = await plugin.importPlanConfigurations(selected, parsed.credentials);
+    expect(imported.map((plan) => plan.name).sort()).toEqual(["Runtime Test Plan", "Selected OSS plan"]);
+    expect(imported.every((plan) => plan.enabled === false)).toBe(true);
+    expect(imported.map((plan) => plan.id)).not.toContain(first.id);
+    expect(plugin.settings.plans).toHaveLength(2);
+    const importedOss = imported.find((plan) => plan.target.kind === "oss")!;
+    expect(plugin.hasOssCredential(importedOss.id)).toBe(true);
+    expect(plugin.getOssCredential(importedOss.id)).toEqual(firstCredential);
+    expect([...hostSecretValues.keys()]).toEqual([`snapvault-${importedOss.id}-oss`]);
+    expect(JSON.stringify(savedSettings)).not.toContain("selected-secret");
+    // An OSS plan with included credentials can be enabled after review; all remain paused until explicitly enabled.
+    await plugin.setPlanEnabled(importedOss.id, true);
+    expect(plugin.settings.plans.find((plan) => plan.id === importedOss.id)?.enabled).toBe(true);
   });
 });

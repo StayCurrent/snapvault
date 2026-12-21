@@ -1,6 +1,7 @@
 import path from "node:path";
 import { FileSystemAdapter, Notice, Plugin, addIcon } from "obsidian";
 import { BackupEngine } from "./core/backup-engine";
+import { derivePlanId } from "./core/codec";
 import { describeError, errorCode, isAbortError, SnapVaultError } from "./core/errors";
 import { formatLocalDateTime } from "./core/format";
 import { assertDisjointVaultAndTarget, pathIsInsideOrEqual } from "./core/path-utils";
@@ -31,6 +32,7 @@ import type {
   BackupPlan,
   BackupProgress,
   BackupRunResult,
+  CleanupResult,
   OssCredential,
   RestoreResult,
   TargetConfig,
@@ -51,7 +53,7 @@ import { SNAPVAULT_ICON_ID, SNAPVAULT_ICON_SVG } from "./ui/logo";
 import { SnapVaultSettingTab } from "./ui/settings-tab";
 
 export interface ActiveTask {
-  kind: "backup" | "verify" | "restore";
+  kind: "backup" | "verify" | "restore" | "cleanup";
   planId: string;
   planName: string;
   phase: BackupProgress["phase"];
@@ -332,11 +334,51 @@ export default class SnapVaultPlugin extends Plugin {
 
   async setPlanEnabled(planId: string, enabled: boolean): Promise<void> {
     const plan = this.getPlan(planId);
+    if (enabled && plan.target.kind === "oss" && !this.secrets.getOssCredential(plan.id)) {
+      throw new SnapVaultError(
+        "CREDENTIALS_MISSING",
+        "这个 OSS 计划还没有保存凭据。请先点击“编辑”填写 AccessKey ID 与 AccessKey Secret，再启用。",
+      );
+    }
     plan.enabled = enabled;
     plan.updatedAt = new Date().toISOString();
     await this.saveSettings();
     this.pokeScheduler();
     this.notifyUi();
+  }
+
+  /**
+   * Import only the plan configurations selected in the preview. Every plan
+   * starts paused with a fresh id. OSS credentials are stored only when the
+   * user opted in to export them, selected that plan, and confirmed import.
+   */
+  async importPlanConfigurations(
+    selectedPlans: BackupPlan[],
+    credentialsByPlanId: Record<string, OssCredential> = {},
+  ): Promise<BackupPlan[]> {
+    if (selectedPlans.length === 0) {
+      throw new SnapVaultError("INVALID_PLAN", "请至少选择一个要导入的备份计划。");
+    }
+    const usedIds = new Set(this.settings.plans.map((plan) => plan.id));
+    const now = new Date().toISOString();
+    const imported: BackupPlan[] = [];
+    const credentialCopies: Array<{ planId: string; credential: OssCredential }> = [];
+    for (const input of selectedPlans) {
+      const checked = validateBackupPlan({ ...input, enabled: false, updatedAt: now });
+      let id = checked.id;
+      while (usedIds.has(id)) id = derivePlanId();
+      const plan = validateBackupPlan({ ...checked, id });
+      usedIds.add(plan.id);
+      const credential = plan.target.kind === "oss" ? credentialsByPlanId[checked.id] : undefined;
+      if (credential) credentialCopies.push({ planId: plan.id, credential });
+      imported.push(plan);
+    }
+    for (const item of credentialCopies) this.secrets.setOssCredential(item.planId, item.credential);
+    this.settings.plans.push(...imported);
+    await this.saveSettings();
+    this.pokeScheduler();
+    this.notifyUi();
+    return imported;
   }
 
   private stateRuntime(planId: string): import("./core/types").PlanRuntimeState {
@@ -483,6 +525,9 @@ export default class SnapVaultPlugin extends Plugin {
           plan.retention,
         );
         runtime.lastCleanupAt = new Date().toISOString();
+        runtime.lastCleanupPendingTrash = result.cleanup.pendingTrashSnapshots;
+        runtime.lastCleanupPendingGc = result.cleanup.pendingGcHashes.length;
+        runtime.lastCleanupPendingGcBytes = result.cleanup.pendingGcBytes;
         delete runtime.lastCleanupError;
       } catch (cleanupError) {
         runtime.lastCleanupError = this.explainFailure(cleanupError);
@@ -639,6 +684,55 @@ export default class SnapVaultPlugin extends Plugin {
     } finally {
       this.activeTask = null;
       this.activeAbort = undefined;
+      this.notifyUi();
+    }
+  }
+
+  /**
+   * Explicit user-requested deep cleanup: retention selection still protects
+   * retained snapshots and shared objects, but both safety grace periods are
+   * skipped after the confirmation dialog. Never triggered by a schedule.
+   */
+  async purgeExpiredNow(planId: string): Promise<CleanupResult | null> {
+    let plan: BackupPlan;
+    try {
+      plan = this.getPlan(planId);
+    } catch (error) {
+      new Notice(`SnapVault：${describeError(error)}`);
+      return null;
+    }
+    if (this.activeTask) {
+      new Notice(tr("SnapVault：已有任务正在运行，请稍后再试。", "SnapVault: Another task is already running. Please try again later."));
+      return null;
+    }
+    const runtime = this.stateRuntime(planId);
+    this.activeTask = { kind: "cleanup", planId, planName: plan.name, phase: "cleaning", startedAt: Date.now() };
+    this.notifyUi();
+    try {
+      const repository = new BackupRepository(this.createTargetForPlan(plan), runtime.backupSetId);
+      const result = await applyRetention(repository, new Date(), plan.retention, { purgeAll: true });
+      runtime.lastCleanupAt = new Date().toISOString();
+      runtime.lastCleanupPendingTrash = result.pendingTrashSnapshots;
+      runtime.lastCleanupPendingGc = result.pendingGcHashes.length;
+      runtime.lastCleanupPendingGcBytes = result.pendingGcBytes;
+      delete runtime.lastCleanupError;
+      await this.persistState();
+      new Notice(
+        tr(
+          `SnapVault：已彻底清理过期备份，释放 ${formatBytes(result.freedBytes)}；保留的恢复点与共享对象未被删除。`,
+          `SnapVault: Expired backups were purged, freeing ${formatBytes(result.freedBytes)}; retained recovery points and shared objects were kept.`,
+        ),
+        7000,
+      );
+      return result;
+    } catch (error) {
+      const message = this.explainFailure(error);
+      runtime.lastCleanupError = message;
+      await this.persistState().catch(() => undefined);
+      new Notice(tr(`SnapVault：彻底清理没有完成：${message}`, `SnapVault: Deep cleanup did not complete: ${message}`), 10000);
+      return null;
+    } finally {
+      this.activeTask = null;
       this.notifyUi();
     }
   }

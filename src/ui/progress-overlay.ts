@@ -33,6 +33,7 @@ export function taskProgressPercent(active: ActiveTask | null): number {
 }
 
 function taskTitle(active: ActiveTask): string {
+  if (active.kind === "cleanup") return tr("正在彻底清理过期备份", "Purging expired backups");
   if (active.kind === "verify") return tr("验证恢复点", "Verifying recovery point");
   if (active.kind === "restore") return tr("恢复备份", "Restoring backup");
   return active.mode === "full" ? tr("全量备份进行中", "Full backup in progress") : tr("增量备份进行中", "Incremental backup in progress");
@@ -79,7 +80,7 @@ export class BackupProgressOverlay {
     this.root = root;
   }
 
-  private paint(icon: "archive-restore" | "shield-check" | "folder-open", title: string, detail: string, path: string, percent: number): void {
+  private paint(icon: "archive-restore" | "shield-check" | "folder-open" | "trash-2", title: string, detail: string, path: string, percent: number): void {
     if (!this.root || !this.percentEl || !this.titleEl || !this.detailEl || !this.pathEl || !this.fillEl || !this.trackEl) return;
     this.root.toggleClass("is-visible", true);
     setIcon(this.iconWrap!, icon);
@@ -120,7 +121,14 @@ export class BackupProgressOverlay {
     }
     if (!this.root) this.mount();
     const percent = taskProgressPercent(active);
-    const icon = active.kind === "backup" ? "archive-restore" : active.kind === "verify" ? "shield-check" : "folder-open";
+    const icon =
+      active.kind === "backup"
+        ? "archive-restore"
+        : active.kind === "verify"
+          ? "shield-check"
+          : active.kind === "cleanup"
+            ? "trash-2"
+            : "folder-open";
     const detail = `${active.planName} · ${phaseLabel(active.phase)}${
       active.processed !== undefined && active.total ? ` · ${active.processed}/${active.total}` : ""
     }`;

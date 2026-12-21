@@ -121,7 +121,14 @@ export function statusView(
   active: ActiveTask | null,
 ): StatusView {
   if (active?.planId === plan.id) {
-    const label = active.kind === "backup" ? tr("正在备份", "Backing up") : active.kind === "verify" ? tr("正在验证", "Verifying") : tr("正在恢复", "Restoring");
+    const label =
+      active.kind === "backup"
+        ? tr("正在备份", "Backing up")
+        : active.kind === "verify"
+          ? tr("正在验证", "Verifying")
+          : active.kind === "cleanup"
+            ? tr("正在清理", "Cleaning up")
+            : tr("正在恢复", "Restoring");
     return { label, tone: "active" };
   }
   if (!plan.enabled) return { label: tr("已暂停", "Paused"), tone: "muted" };
@@ -183,5 +190,27 @@ export function verificationLine(runtime: PlanRuntimeState | undefined): string 
   return tr(
     `上次验证：${runtime.lastVerifyOk ? "通过" : "未通过"} · ${formatDateTime(runtime.lastVerifiedAt)}${runtime.lastVerifySummary ? ` · ${runtime.lastVerifySummary}` : ""}`,
     `Last verification: ${runtime.lastVerifyOk ? "passed" : "failed"} · ${formatDateTime(runtime.lastVerifiedAt)}${runtime.lastVerifySummary ? ` · ${runtime.lastVerifySummary}` : ""}`,
+  );
+}
+
+export function cleanupLine(runtime: PlanRuntimeState | undefined): string {
+  if (!runtime?.lastCleanupAt) {
+    return tr(
+      "保留清理：将在下一次成功备份后检查过期恢复点。",
+      "Retention cleanup: expired recovery points are checked after the next successful backup.",
+    );
+  }
+  const pendingTrash = runtime.lastCleanupPendingTrash ?? 0;
+  const pendingGc = runtime.lastCleanupPendingGc ?? 0;
+  const pendingBytes = formatBytes(runtime.lastCleanupPendingGcBytes ?? 0);
+  if (pendingTrash === 0 && pendingGc === 0) {
+    return tr(
+      `保留清理：${formatDateTime(runtime.lastCleanupAt)} 已检查，没有待回收恢复点或待 GC 对象。`,
+      `Retention cleanup: checked ${formatDateTime(runtime.lastCleanupAt)}; no recovery points or objects are waiting.`,
+    );
+  }
+  return tr(
+    `保留清理：待回收 ${pendingTrash} 个恢复点 · 待 GC ${pendingGc} 个对象（${pendingBytes}）· 最近清理 ${formatDateTime(runtime.lastCleanupAt)}`,
+    `Retention cleanup: ${pendingTrash} recovery points in trash · ${pendingGc} objects awaiting GC (${pendingBytes}) · last checked ${formatDateTime(runtime.lastCleanupAt)}`,
   );
 }

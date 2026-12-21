@@ -1,12 +1,14 @@
 import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
-import { describeError } from "../core/errors";
+import { describeError, SnapVaultError } from "../core/errors";
+import { parsePlanExport } from "../core/plan-transfer";
 import type { BackupPlan } from "../core/types";
-import { localizeDom, tr } from "../i18n";
+import { getUiLanguage, localizeDom, localizeText, tr } from "../i18n";
 import type SnapVaultPlugin from "../main";
 import { BackupNowModal } from "./backup-now-modal";
 import { ConfirmModal } from "./confirm-modal";
 import {
   activeDescription,
+  cleanupLine,
   formatDateTime,
   readableSummary,
   retentionSummary,
@@ -21,6 +23,7 @@ import {
 import { PlanModal } from "./plan-modal";
 import { SNAPVAULT_ICON_ID } from "./logo";
 import { RestoreModal } from "./restore-modal";
+import { ExportPlansModal, ImportPlansModal } from "./plan-transfer-modal";
 
 interface LiveCard {
   badge: HTMLElement;
@@ -28,6 +31,7 @@ interface LiveCard {
   scheduleEl: HTMLElement;
   verifyEl: HTMLElement;
   readableEl: HTMLElement;
+  cleanupEl: HTMLElement;
   errorEl: HTMLElement;
 }
 
@@ -129,10 +133,14 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       cls: "snapvault-hero-lead",
       text: "一款面向 Obsidian 库的定时备份插件，支持全量备份、增量备份，可自定义备份策略。备份目标支持本地目录、阿里云 OSS 等远程存储，同时支持自动清理过期备份，守护你的笔记文件，降低文件丢失风险。",
     });
-    hero.createEl("p", {
-      cls: "snapvault-hero-lead is-english",
-      text: "A scheduled backup plugin for your Obsidian vault. It supports full backup and incremental backup with customizable backup rules. You can back up your vault to local folders, remote storage such as Alibaba Cloud OSS, and set automatic cleanup for outdated backups to protect your notes from data loss.",
-    });
+    if (getUiLanguage() === "zh") {
+      // Chinese mode shows the bilingual introduction. English mode already
+      // translated the main lead above, so do not repeat the same paragraph.
+      hero.createEl("p", {
+        cls: "snapvault-hero-lead is-english",
+        text: "A scheduled backup plugin for your Obsidian vault. It supports full backup and incremental backup with customizable backup rules. You can back up your vault to local folders, remote storage such as Alibaba Cloud OSS, and set automatic cleanup for outdated backups to protect your notes from data loss.",
+      });
+    }
     const chips = hero.createDiv({ cls: "snapvault-hero-chips" });
     for (const [icon, label] of [
       ["hard-drive", "本地目录"],
@@ -191,7 +199,27 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       cls: "snapvault-section-subtitle",
       text: "每个计划独立保存定时规则、保留策略、凭据和备份历史。卡片默认折叠，点击标题可展开完整详情与操作。",
     });
-    const addButton = sectionHead.createEl("button", { cls: "snapvault-btn is-primary is-add-plan" });
+    const toolbar = sectionHead.createDiv({ cls: "snapvault-plan-toolbar" });
+    // Native file input directly overlays the visible Import button. Electron
+    // grants file-picker activation to this real user click; programmatically
+    // clicking a detached/display:none input is ignored in Obsidian.
+    const importControl = toolbar.createEl("label", {
+      cls: "snapvault-btn is-secondary snapvault-plan-transfer-btn snapvault-import-control",
+    });
+    const importInput = importControl.createEl("input", {
+      cls: "snapvault-transfer-file-input",
+      attr: { "aria-label": tr("导入备份计划", "Import backup plans") },
+    });
+    importInput.type = "file";
+    importInput.accept = ".json,application/json";
+    importInput.addEventListener("change", () => void this.previewImportFile(importInput));
+    setIcon(importControl.createSpan({ cls: "snapvault-btn-icon" }), "download");
+    importControl.createSpan({ text: "导入" });
+    const exportButton = toolbar.createEl("button", { cls: "snapvault-btn is-secondary snapvault-plan-transfer-btn" });
+    setIcon(exportButton.createSpan({ cls: "snapvault-btn-icon" }), "upload");
+    exportButton.createSpan({ text: "导出" });
+    exportButton.addEventListener("click", () => new ExportPlansModal(this.app, this.plugin, this.plugin.settings.plans).open());
+    const addButton = toolbar.createEl("button", { cls: "snapvault-btn is-primary is-add-plan" });
     const plus = addButton.createSpan({ cls: "snapvault-btn-icon" });
     setIcon(plus, "plus");
     addButton.createSpan({ text: "新建备份计划" });
@@ -267,6 +295,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     const scheduleEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const verifyEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const readableEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
+    const cleanupEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const errorEl = stateBox.createDiv({ cls: "snapvault-state-error" });
 
     const footer = details.createDiv({ cls: "snapvault-card-footer" });
@@ -287,9 +316,10 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     addAction(actions, "从备份恢复…", () => new RestoreModal(this.app, this.plugin, plan).open(), "secondary");
     addAction(manage, "编辑", () => this.openEditor(plan), "ghost");
     addAction(manage, plan.enabled ? "暂停" : "启用", () => void this.togglePlan(plan), "ghost");
+    addAction(manage, "立即彻底清理", () => this.confirmPurge(plan), "ghost");
     addAction(manage, "删除", () => this.confirmDelete(plan), "danger");
 
-    this.liveCards.set(plan.id, { badge, stateEl, scheduleEl, verifyEl, readableEl, errorEl });
+    this.liveCards.set(plan.id, { badge, stateEl, scheduleEl, verifyEl, readableEl, cleanupEl, errorEl });
   }
 
   /** Accordion behavior: keep one plan open at a time; closing all is allowed. */
@@ -415,7 +445,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       const success = runtime?.lastSuccessAt ? Date.parse(runtime.lastSuccessAt) : Number.NaN;
       if (Number.isFinite(success) && success > newest) newest = success;
       if (success) protectedCount += 1;
-      if (plan.enabled && (runtime?.lastError || runtime?.lastReadableError)) issueCount += 1;
+      if (plan.enabled && (runtime?.lastError || runtime?.lastReadableError || runtime?.lastCleanupError)) issueCount += 1;
     }
     this.statsRefs.recentEl.setText(newest > 0 ? formatDateTime(new Date(newest)) : "尚未备份");
     this.statsRefs.healthEl.removeClass("is-ok", "is-warning", "is-error", "is-active");
@@ -456,6 +486,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       const scheduleText = scheduleDetail(plan, runtime);
       refs.scheduleEl.setText(scheduleText);
       refs.verifyEl.setText(verificationLine(runtime));
+      refs.cleanupEl.setText(cleanupLine(runtime));
       if (plan.readableBackups === "off") {
         refs.readableEl.setText(tr("可读备份文件夹：已关闭（仍保留可校验恢复点）", "Readable backup folders: off (checksummed recovery points are still kept)"));
       } else if (runtime?.lastReadableEmpty) {
@@ -507,7 +538,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     try {
       await this.plugin.setPlanEnabled(plan.id, !plan.enabled);
     } catch (error) {
-      new Notice(`SnapVault: ${describeError(error)}`, 10000);
+      new Notice(`SnapVault: ${localizeText(describeError(error))}`, 10000);
     }
     this.display();
   }
@@ -524,6 +555,41 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       onConfirm: async () => {
         await this.plugin.deletePlan(plan.id);
         new Notice(tr(`SnapVault：已删除计划“${plan.name}”，目标上的备份仍然保留。`, `SnapVault: Plan “${plan.name}” was deleted; backups at the target were kept.`));
+        this.display();
+      },
+    }).open();
+  }
+
+  private async previewImportFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 2_000_000) {
+        throw new SnapVaultError("INVALID_PLAN", "导入文件过大，不像是 SnapVault 备份计划导出文件。");
+      }
+      const serialized = await file.text();
+      const parsed = parsePlanExport(serialized, this.plugin.settings.plans.map((plan) => plan.id));
+      new ImportPlansModal(this.app, this.plugin, file.name, parsed.plans, parsed.credentials, () => this.display()).open();
+    } catch (error) {
+      new Notice(`SnapVault: ${localizeText(describeError(error))}`, 10000);
+    } finally {
+      // Keep the native input mounted for native picker activation, but clear
+      // its value so choosing the same exported file again still fires change.
+      input.value = "";
+    }
+  }
+
+  private confirmPurge(plan: BackupPlan): void {
+    new ConfirmModal(this.app, {
+      title: tr("立即彻底清理过期备份", "Purge expired backups now"),
+      message: tr(
+        `将立即清理“${plan.name}”中已经过期、且不受“至少保留恢复点数”保护的恢复点，并跳过回收区与 GC 的宽限期。\n\n• 过期恢复点会从列表和可读备份文件夹移除。\n• 仅属于这些过期恢复点的隐藏数据对象会立即永久删除，之后无法再恢复。\n• 仍被保留恢复点引用的共享对象不会删除；未过期或被最少保留数保护的恢复点不会删除。\n• 如果目标开启 OSS 版本控制，旧对象版本仍需按 OSS 规则处理。\n\n只有确认不再需要这些过期版本时才继续。常规备份不需要执行此操作。`,
+        `Immediately purge recovery points for “${plan.name}” that are already expired and not protected by “minimum recovery points”, bypassing both the trash and GC grace periods.\n\n• Expired recovery points are removed from the list and readable backup folders.\n• Hidden objects used only by those expired points are permanently deleted now and cannot be restored.\n• Shared objects still referenced by retained recovery points are kept; retained, non-expired points are never deleted.\n• With OSS bucket versioning, older object versions remain subject to OSS rules.\n\nContinue only if you are sure these expired versions are no longer needed. Normal backups never require this action.`,
+      ),
+      confirmLabel: tr("永久删除过期备份", "Permanently purge expired backups"),
+      danger: true,
+      onConfirm: async () => {
+        await this.plugin.purgeExpiredNow(plan.id);
         this.display();
       },
     }).open();

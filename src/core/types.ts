@@ -169,6 +169,12 @@ export interface PlanRuntimeState {
   lastVerifySummary?: string;
   lastCleanupAt?: string;
   lastCleanupError?: string;
+  /** Recovery points waiting out the trash grace period after removal from the active timeline. */
+  lastCleanupPendingTrash?: number;
+  /** Unique objects waiting for the GC grace period to finish. */
+  lastCleanupPendingGc?: number;
+  /** Bytes in objects waiting for GC; they are not free space yet. */
+  lastCleanupPendingGcBytes?: number;
   lastReadableAt?: string;
   lastReadableFolder?: string;
   lastReadableFiles?: number;
@@ -234,6 +240,12 @@ export interface CleanupResult {
   pendingGcHashes: string[];
   freedBytes: number;
   removedReadableFolders: string[];
+  /** Trash manifests still inside the trash grace period (or just moved there). */
+  pendingTrashSnapshots: number;
+  /** Bytes still occupied by objects awaiting the GC grace period. */
+  pendingGcBytes: number;
+  /** Trash manifests physically deleted by this cleanup. */
+  purgedTrashSnapshots: number;
 }
 
 export interface VerificationResult {

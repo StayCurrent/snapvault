@@ -1,0 +1,430 @@
+/* SnapVault — deliberately small, theme-aware styles. */
+
+.snapvault-settings {
+  --snapvault-border: var(--background-modifier-border);
+  --snapvault-muted-bg: var(--background-secondary);
+  --snapvault-ok: var(--text-success, #2e8b57);
+  --snapvault-warning: var(--text-warning, #b36b00);
+  --snapvault-error: var(--text-error, #c0392b);
+  max-width: 900px;
+}
+
+.snapvault-hero h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+
+.snapvault-hero .snapvault-subtitle {
+  color: var(--text-muted);
+  font-size: var(--font-ui-medium, 0.95rem);
+  line-height: 1.55;
+  margin-top: 0.2rem;
+}
+
+.snapvault-callout {
+  border: 1px solid var(--snapvault-border);
+  border-left: 4px solid var(--interactive-accent);
+  border-radius: 10px;
+  background: var(--snapvault-muted-bg);
+  padding: 12px 16px;
+  margin: 18px 0 24px;
+  line-height: 1.55;
+}
+
+.snapvault-callout.is-boundary {
+  border-left-color: var(--snapvault-warning);
+}
+
+.snapvault-callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.snapvault-callout p {
+  margin: 4px 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small, 0.85rem);
+}
+
+.snapvault-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+
+.snapvault-section-heading h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.snapvault-card {
+  border: 1px solid var(--snapvault-border);
+  border-radius: 12px;
+  background: var(--background-primary);
+  padding: 16px 18px 14px;
+  margin: 0 0 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.snapvault-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.snapvault-card-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.snapvault-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: var(--font-ui-smaller, 0.75rem);
+  font-weight: 600;
+  border: 1px solid currentColor;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+}
+
+.snapvault-badge.is-ok {
+  color: var(--snapvault-ok);
+}
+
+.snapvault-badge.is-warning {
+  color: var(--snapvault-warning);
+}
+
+.snapvault-badge.is-error {
+  color: var(--snapvault-error);
+}
+
+.snapvault-badge.is-active {
+  color: var(--text-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+}
+
+.snapvault-badge.is-muted {
+  opacity: 0.8;
+}
+
+.snapvault-target {
+  margin-top: 9px;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small, 0.85rem);
+  overflow-wrap: anywhere;
+  color: var(--text-normal);
+}
+
+.snapvault-plan-meta,
+.snapvault-retention-note {
+  margin-top: 5px;
+  font-size: var(--font-ui-small, 0.85rem);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.snapvault-retention-note {
+  font-size: var(--font-ui-smaller, 0.78rem);
+}
+
+.snapvault-state-box {
+  margin: 12px 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--snapvault-muted-bg);
+  border: 1px solid color-mix(in srgb, var(--snapvault-border) 65%, transparent);
+}
+
+.snapvault-state-line {
+  line-height: 1.55;
+  font-size: var(--font-ui-small, 0.86rem);
+  overflow-wrap: anywhere;
+}
+
+.snapvault-state-line.is-secondary {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller, 0.78rem);
+}
+
+.snapvault-state-error {
+  margin-top: 6px;
+  color: var(--snapvault-error);
+  font-size: var(--font-ui-small, 0.85rem);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.snapvault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.snapvault-actions button {
+  font-size: var(--font-ui-smaller, 0.78rem);
+  padding: 4px 10px;
+  height: auto;
+}
+
+.snapvault-empty {
+  border: 1px dashed var(--snapvault-border);
+  border-radius: 12px;
+  padding: 22px 20px;
+  margin-bottom: 20px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.snapvault-empty p {
+  margin: 6px 0 14px;
+  font-size: var(--font-ui-small, 0.86rem);
+}
+
+.snapvault-privacy {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--snapvault-border);
+  color: var(--text-muted);
+}
+
+.snapvault-privacy h4 {
+  margin: 0 0 6px;
+  color: var(--text-normal);
+  font-size: var(--font-ui-medium, 0.95rem);
+}
+
+.snapvault-privacy p {
+  margin: 6px 0;
+  font-size: var(--font-ui-smaller, 0.79rem);
+  line-height: 1.6;
+}
+
+/* Optional, static donation card at the very bottom of the settings page. */
+
+.snapvault-donate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--snapvault-border);
+  border-radius: 12px;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--interactive-accent) 7%, var(--background-primary)),
+      var(--background-primary) 65%);
+}
+
+.snapvault-donate-copy {
+  min-width: 0;
+}
+
+.snapvault-donate-copy h4 {
+  margin: 0 0 6px;
+  font-size: var(--font-ui-medium, 1rem);
+}
+
+.snapvault-donate-copy p {
+  margin: 5px 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small, 0.86rem);
+  line-height: 1.65;
+}
+
+.snapvault-donate-copy .snapvault-donate-note {
+  color: var(--text-faint, var(--text-muted));
+  font-size: var(--font-ui-smaller, 0.76rem);
+}
+
+.snapvault-donate-qr {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.snapvault-donate-qr img {
+  display: block;
+  width: 190px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--snapvault-border);
+  background: #ffffff;
+}
+
+.snapvault-donate-caption {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller, 0.74rem);
+  white-space: nowrap;
+}
+
+/* Plan editor and confirmation dialogs */
+
+.snapvault-plan-modal .setting-item,
+.snapvault-restore-modal .setting-item {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.snapvault-modal-intro {
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 0;
+}
+
+.snapvault-form-group {
+  border-top: 1px solid var(--background-modifier-border);
+  margin-top: 6px;
+  padding-top: 2px;
+}
+
+.snapvault-wide-input,
+.snapvault-wide-textarea {
+  width: 100%;
+  min-width: min(360px, 70vw);
+}
+
+.snapvault-modal-warning {
+  border-left: 3px solid var(--snapvault-warning, var(--text-warning, #b36b00));
+  background: var(--background-secondary);
+  padding: 8px 12px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small, 0.85rem);
+  line-height: 1.5;
+}
+
+.snapvault-modal-status {
+  min-height: 1.4em;
+  margin: 10px 0 4px;
+  font-size: var(--font-ui-small, 0.86rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.snapvault-modal-status.is-ok {
+  color: var(--snapvault-ok, var(--text-success, #2e8b57));
+}
+
+.snapvault-modal-status.is-error {
+  color: var(--snapvault-error, var(--text-error, #c0392b));
+}
+
+.snapvault-modal-status.is-info {
+  color: var(--text-muted);
+}
+
+.snapvault-modal-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.snapvault-modal-buttons.snapvault-align-left {
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+
+.snapvault-confirm-modal p {
+  line-height: 1.65;
+}
+
+/* Restore dialog */
+
+.snapvault-restore-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.snapvault-restore-fields label {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+  font-size: var(--font-ui-small, 0.88rem);
+}
+
+.snapvault-restore-fields select,
+.snapvault-restore-fields input,
+.snapvault-restore-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.snapvault-restore-fields textarea {
+  resize: vertical;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small, 0.84rem);
+}
+
+.snapvault-target-line {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small, 0.84rem);
+  overflow-wrap: anywhere;
+}
+
+.snapvault-snapshot-details {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  line-height: 1.6;
+  font-size: var(--font-ui-small, 0.84rem);
+  min-height: 2.8em;
+}
+
+.snapvault-snapshot-title {
+  font-weight: 700;
+  font-size: var(--font-ui-medium, 0.95rem);
+  margin-bottom: 3px;
+}
+
+.snapvault-snapshot-warning {
+  color: var(--snapvault-warning, var(--text-warning, #b36b00));
+}
+
+.snapvault-snapshot-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller, 0.78rem);
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .snapvault-card {
+    padding: 14px;
+  }
+
+  .snapvault-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .snapvault-wide-input,
+  .snapvault-wide-textarea {
+    min-width: 0;
+  }
+
+  .snapvault-donate {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .snapvault-donate-qr {
+    align-self: center;
+  }
+}

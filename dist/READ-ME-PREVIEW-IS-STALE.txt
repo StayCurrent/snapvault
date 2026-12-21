@@ -1,0 +1,4 @@
+This dist folder contains a stale preview from an earlier test build.
+Do not install files from this folder.
+Use the authoritative clean release archives in ..\release\ (latest: snapvault-0.6.0.zip).
+The project root main.js, manifest.json and styles.css are current 0.6.0 build outputs.

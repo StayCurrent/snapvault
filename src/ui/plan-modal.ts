@@ -382,7 +382,7 @@ export class PlanModal extends Modal {
     const retention = this.makeSection("shield-check", "保留与清理", "保留策略以成功恢复点为单位，过期清理只处理属于本计划的数据。").body;
     new Setting(retention)
       .setName("保留天数")
-      .setDesc("早于这个天数的恢复点会在下一次成功备份后清理，对应的可读备份文件夹一并移除。")
+      .setDesc("早于这个天数的恢复点会在后续成功备份清理时先从列表和可读备份文件夹移除；隐藏的校验数据仍受回收宽限期保护。")
       .addText((text) => {
         text.inputEl.type = "number";
         text.inputEl.min = "1";
@@ -392,7 +392,7 @@ export class PlanModal extends Modal {
       });
     new Setting(retention)
       .setName("至少保留的恢复点数")
-      .setDesc("即使都早于保留天数，也始终保留最近这么多个成功恢复点。清理采用回收区与 7 天宽限期。")
+      .setDesc("即使早于保留天数，也始终保留最近这么多个成功恢复点。")
       .addText((text) => {
         text.inputEl.type = "number";
         text.inputEl.min = "1";
@@ -400,6 +400,10 @@ export class PlanModal extends Modal {
           this.state.minPoints = value;
         });
       });
+    retention.createDiv({
+      cls: "snapvault-retention-hint",
+      text: "到期不等于立刻释放磁盘空间：默认还要经过 7 天回收宽限和 7 天 GC 宽限，只有后续成功备份（或手动“立即彻底清理”）才会真正删除隐藏的唯一数据对象。上述宽限对本地目录与阿里云 OSS 同样适用；仍被保留恢复点引用的共享对象会继续保留。",
+    });
 
     const warning = contentEl.createDiv({ cls: "snapvault-modal-warning" });
     setIcon(warning.createSpan({ cls: "snapvault-warning-icon" }), "triangle-alert");

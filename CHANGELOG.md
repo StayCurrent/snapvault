@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.1.0 — 2026-12-21 (plan import/export, transparent retention, bilingual README)
+
+### Added — backup plan import / export
+
+- Added **Import** and **Export** buttons beside **New backup plan**. Export opens a selection dialog with all plans checked by default, Select all / Clear all, live selected count and disabled-empty export.
+- Versioned portable JSON (`snapvault-plan-export`, version 2) contains name, target config, backup profile, readable-folder mode, schedule and retention. `includesSecrets` is false by default and no credential provider is called. Opt-in `includeSecrets: true` adds `credentials` only to selected OSS plans and includes AccessKey ID, AccessKey Secret and optional Security Token as plain text with explicit UI warnings. Backup bytes, snapshot history, runtime history and backup-set IDs are never included. Legacy version-1 no-secret exports remain importable.
+- Import uses the native local file picker (`.json`), then validates the whole document before changing anything. Malformed JSON, wrong format/version, malformed included credentials, empty/oversized lists, and any invalid plan reject the whole file. Valid imports preview each plan/target with checkboxes: all are selected by default and the user may select all, none, or any subset, including only one plan. Only selected plans are created with fresh IDs as **paused** plans; existing plans are never overwritten. Without included credentials OSS plans still require Edit + AccessKey before enabling; files that explicitly included credentials mark those OSS rows and save credentials to local SecretStorage only for checked plans the user confirms. `setPlanEnabled` still blocks OSS without stored credentials.
+- Added `src/core/plan-transfer.ts`, `src/ui/plan-transfer-modal.ts`, core tests for export/import safety and static UI checks.
+
+### Added — retention transparency and explicit purge
+
+- `applyRetention` now reports pending trash recovery points, pending GC objects/bytes and trash manifests purged. Runtime records pending trash, pending GC and their bytes after each cleanup.
+- Each expanded plan card shows `cleanupLine`: waiting-for-trash recovery points, objects waiting for GC, bytes they occupy, and last cleanup time. A clean result explicitly says nothing is waiting.
+- Plan editor retention copy now states the real two-stage behavior: default 7-day trash grace + 7-day GC grace, only later successful backups (or manual purge) advance it; applies equally to local folders and Alibaba Cloud OSS; shared objects remain protected.
+- Added danger-confirmed **Purge expired backups now / 立即彻底清理** (`purgeExpiredNow`, `applyRetention(..., { purgeAll: true })`). It skips both grace periods only for already-expired, non-minimum-count-protected recovery points, removes their readable folders, deletes unique hidden objects immediately, cleans orphan objects/markers, and keeps all retained/shared objects. It does not bypass OSS bucket versioning/WORM. Normal scheduled/manual backups keep the safety grace behavior.
+- Expanded tests cover grace-stage statistics and force-purge retention of shared/retained data; OSS uses the same shared cleanup path and OSS object deletion/list timestamps (no live OSS credential test was available).
+
+### Changed — README and UI
+
+- README now separates **中文介绍** and an English introduction placed directly after it, with an English-interface screenshot and Chinese/English feature descriptions. Added the 1.1.0 import/export, pending-cleanup status and manual deep-purge explanations.
+- Added `assets/screenshots/settings-overview-en.png` and refreshed the Chinese overview with 1.1.0 Import/Export toolbar. Homepage images are rendered previews using the actual 1.1.0 stylesheet and interface copy; plan editor/sponsor images remain Obsidian captures. Paths are demo values.
+- English mode no longer repeats the long description: the English-only secondary paragraph is rendered only for Chinese/bilingual mode.
+- 63 tests across twelve files; package/manifest/lockfile/docs version 1.1.0.
+
+### Fixed — Import button did not open the file picker in Obsidian
+
+- Root cause: the toolbar Import button was a `<button>` whose click handler created a `display:none` `<input type="file">` with `document.body.createEl()` and called a programmatic click. Obsidian/Electron did not grant file-picker activation to that detached hidden input, so clicking Import appeared to do nothing.
+- Fix (same version 1.1.0): the visible Import control is now a `<label>` with a real native `<input type="file" accept=".json,application/json">` directly overlaid across the button area (`position:absolute; inset:0; opacity:0; cursor:pointer`). The user's click lands on the native file input itself, so Electron opens the file picker without a programmatic click.
+- The mounted input is reused and its `value` is reset after each selection, allowing the same export file to be selected again. Existing validation/preview/modal flow is unchanged. Focus feedback is provided with `:focus-within`; keyboard activation works on the native file input.
+- Static compliance tests updated to require the native label/input overlay and forbid the old programmatic click; 60 tests still pass. No version bump beyond 1.1.0.
+
+### Updated — choose which plans to import, and opt-in sensitive credentials (same version 1.1.0)
+
+- Import preview is now a selection dialog with checkboxes, Select all / Clear all, live selected count and a disabled-empty confirm button. All detected plans are checked initially but only checked plans are passed to `importPlanConfigurations`; the user can import just one plan. Unselected plans and their credentials are never stored.
+- OSS rows in the import preview are labelled `含凭据 / Credentials included` or `需填写凭据 / Credentials required`; when included credentials exist, the notice warns that the file contains plain-text sensitive data and states that only checked confirmed plans store them in local Obsidian SecretStorage. Imported OSS plans with stored credentials can then be reviewed and enabled; every import still starts paused.
+- Export dialog adds a **default-off** sensitive option: “Also export OSS access credentials (sensitive, off by default) / 同时导出 OSS 访问凭据（敏感，默认关闭）”. When off, no credential store is read and `includesSecrets:false`; when on, selected OSS plans with saved credentials include AccessKey ID, AccessKey Secret and Security Token (if any) as plain text. UI shows how many stored OSS credentials will be included and turns warning red; notice reminds user to store/delete the file securely. Local plans never include credentials.
+- Core `buildPlanExport/serializePlanExport` accept optional `{ includeSecrets, getCredential }`; `parsePlanExport` accepts v2 boolean includesSecrets plus legacy v1 (must be false), validates included credential shape and target kind, maps credentials to new plan IDs, and returns them separately from normalized `BackupPlan` data. `SnapVaultPlugin.importPlanConfigurations(selectedPlans, credentialsByPlanId)` validates selected plans, stores only matching selected OSS credentials via `setOssCredential`, then persists paused plans.
+- Added tests for default-off provider not being called, explicit opt-in credentials (including STS token), legacy v1 compatibility, malformed/misplaced credential rejection, selected-only runtime import and SecretStorage persistence. 63 tests across twelve files; manifest/package still 1.1.0.
+- README, Privacy, usage guide, architecture, release checklist and submission guide updated to explain selective import and opt-in plaintext credential export. No version bump beyond 1.1.0.
+
 ## 1.0.2 — 2026-12-20 (author identity)
 
 - **Public author is now StayCurrent:** `manifest.json` `author` changed from the generic placeholder “SnapVault Contributors” to `StayCurrent`, with `"authorUrl": "https://github.com/StayCurrent"`. `package.json` adds matching `author` and homepage; version/lockfile/versions/docs synchronized to 1.0.2.

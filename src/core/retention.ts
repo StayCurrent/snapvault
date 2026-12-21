@@ -1,6 +1,6 @@
 import { SnapVaultError } from "./errors";
 import { deleteReadableBackupFolder } from "./readable-backup";
-import type { BackupRepository } from "./repository";
+import { trashSnapshotKey, type BackupRepository } from "./repository";
 import type { CleanupResult, RetentionConfig, SnapshotManifest } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -80,6 +80,9 @@ export async function previewRetention(
     pendingGcHashes: unprotected.map((entry) => entry.hash),
     freedBytes: unprotected.reduce((sum, entry) => sum + entry.info.size, 0),
     removedReadableFolders: [],
+    pendingTrashSnapshots: new Set([...trash.map((entry) => entry.key), ...selection.expired.map((snapshot) => trashSnapshotKey(repo.backupSetId, snapshot.id))]).size,
+    pendingGcBytes: unprotected.reduce((sum, entry) => sum + entry.info.size, 0),
+    purgedTrashSnapshots: 0,
     expiryCutoff: new Date(now.getTime() - policy.days * DAY_MS).toISOString(),
     graceDays: policy.graceDays,
   };
@@ -107,9 +110,11 @@ export async function applyRetention(
   repo: BackupRepository,
   now: Date,
   config: RetentionConfig,
+  options: { purgeAll?: boolean } = {},
 ): Promise<CleanupResult> {
   const policy = validateRetentionConfig(config);
   const graceMs = policy.graceDays * DAY_MS;
+  const purgeAll = options.purgeAll === true;
   const target = repo.target;
   const snapshots = await repo.getAllSnapshots();
   const selection = selectExpiredSnapshots(snapshots, now, policy);
@@ -120,6 +125,9 @@ export async function applyRetention(
     pendingGcHashes: [],
     freedBytes: 0,
     removedReadableFolders: [],
+    pendingTrashSnapshots: 0,
+    pendingGcBytes: 0,
+    purgedTrashSnapshots: 0,
   };
 
   // Trash manifests carry their own original createdAt, so the object listing's
@@ -133,6 +141,10 @@ export async function applyRetention(
   }
   const trashToPurge = [];
   for (const entry of trash) {
+    if (purgeAll) {
+      trashToPurge.push(entry);
+      continue;
+    }
     if (!entry.trashedAt) continue;
     const trashedAtMs = Date.parse(entry.trashedAt);
     if (Number.isFinite(trashedAtMs) && now.getTime() - trashedAtMs >= graceMs) trashToPurge.push(entry);
@@ -142,6 +154,8 @@ export async function applyRetention(
   }
   const purgedKeys = new Set(trashToPurge.map((entry) => entry.key));
   trash = trash.filter((entry) => !purgedKeys.has(entry.key));
+  result.purgedTrashSnapshots = trashToPurge.length;
+  const pendingTrashKeys = new Set(trash.map((entry) => entry.key));
 
   // Copy first, then remove from the active timeline. The extra copy means a cleanup
   // bug or a crash between these steps never loses the only manifest for an object.
@@ -151,11 +165,17 @@ export async function applyRetention(
     if (removed > 0) result.removedReadableFolders.push(snapshot.backupFolderName);
     await target.delete(repo.snapshotKey(snapshot.id));
     result.removedSnapshotIds.push(snapshot.id);
+    if (purgeAll) {
+      await target.delete(trashSnapshotKey(repo.backupSetId, snapshot.id));
+      result.purgedTrashSnapshots += 1;
+    } else {
+      pendingTrashKeys.add(trashSnapshotKey(repo.backupSetId, snapshot.id));
+    }
   }
 
   const protectedHashes = hashSet([
     ...selection.retained,
-    ...selection.expired,
+    ...(purgeAll ? [] : selection.expired),
     ...trash.map((entry) => entry.manifest),
   ]);
   const markers = new Map((await repo.listGcMarkers()).map((marker) => [marker.hash, marker]));
@@ -168,9 +188,17 @@ export async function applyRetention(
       if (marker) await repo.deleteGcMarker(record.hash);
       continue;
     }
+    if (purgeAll) {
+      await target.delete(record.key);
+      if (marker) await repo.deleteGcMarker(record.hash);
+      result.deletedObjectHashes.push(record.hash);
+      result.freedBytes += record.info.size;
+      continue;
+    }
     if (!marker) {
       await repo.writeGcMarker(record.hash, now);
       result.pendingGcHashes.push(record.hash);
+      result.pendingGcBytes += record.info.size;
       continue;
     }
     const markedAt = Date.parse(marker.markedAt);
@@ -181,6 +209,7 @@ export async function applyRetention(
       result.freedBytes += record.info.size;
     } else {
       result.pendingGcHashes.push(record.hash);
+      result.pendingGcBytes += record.info.size;
     }
   }
   // Delete tombstones whose object has already disappeared (manual removal or a prior
@@ -189,5 +218,6 @@ export async function applyRetention(
     if (!objectHashes.has(marker.hash)) await repo.deleteGcMarker(marker.hash);
   }
 
+  result.pendingTrashSnapshots = pendingTrashKeys.size;
   return result;
 }
