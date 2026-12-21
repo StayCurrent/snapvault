@@ -1,3 +1,0 @@
-SHA256  snapvault-1.1.0.zip  6cb6e72f723dd535433a77d77a0c2146d43b681b53d79c336ccf19bcbfd515c1
-SHA256  snapvault-1.1.0-obsidian-plugin-only.zip  3ffe61e65b84b239cf0e2b9f189eafa3589a57b00bd87ed002dfa973af2a3284
-SHA256  snapvault-1.1.0-github-source.zip  d8e168ae2f8de0e90f46b2776dd7a710783dd001db60e67b374161ecb1d25ed5
