@@ -31,10 +31,10 @@ export class LocalTarget implements StorageTarget {
       throw new SnapVaultError("BAD_TARGET_CONFIG", "请填写本地备份文件夹的绝对路径。");
     }
     if (!path.isAbsolute(root)) {
-      throw new SnapVaultError("BAD_TARGET_CONFIG", "本地备份文件夹必须是绝对路径。");
+      throw new SnapVaultError("BAD_TARGET_CONFIG", "本地 / NAS 备份文件夹必须是绝对路径（NAS 请先由操作系统挂载）。");
     }
     this.root = path.resolve(root);
-    this.description = `备份到的目标文件夹：${this.root}`;
+    this.description = `本地 / NAS 目标文件夹：${this.root}`;
   }
 
   private resolveKey(key: string, allowTrailingSlash = false): string {

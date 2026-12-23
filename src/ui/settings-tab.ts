@@ -1,6 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { describeError, SnapVaultError } from "../core/errors";
 import { parsePlanExport } from "../core/plan-transfer";
+import { selectExpiredSnapshots } from "../core/retention";
 import type { BackupPlan } from "../core/types";
 import { getUiLanguage, localizeDom, localizeText, tr } from "../i18n";
 import type SnapVaultPlugin from "../main";
@@ -32,6 +33,7 @@ interface LiveCard {
   verifyEl: HTMLElement;
   readableEl: HTMLElement;
   cleanupEl: HTMLElement;
+  cancelEl: HTMLButtonElement;
   errorEl: HTMLElement;
 }
 
@@ -62,6 +64,7 @@ export class SnapVaultSettingTab extends PluginSettingTab {
 
     const page = containerEl.createDiv({ cls: "snapvault-page" });
     this.renderHero(page);
+    this.renderIncompleteWarning(page);
     // Plans are the primary workspace, so place them directly below the hero.
     this.renderPlansSection(page);
     this.renderStats(page);
@@ -296,6 +299,11 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     const verifyEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const readableEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
     const cleanupEl = stateBox.createDiv({ cls: "snapvault-state-line is-secondary" });
+    const cancelEl = stateBox.createEl("button", {
+      cls: "snapvault-btn is-danger-filled snapvault-card-cancel snapvault-is-hidden",
+      text: tr("终止本次备份", "Stop backup"),
+    });
+    cancelEl.addEventListener("click", () => this.plugin.cancelActiveBackup());
     const errorEl = stateBox.createDiv({ cls: "snapvault-state-error" });
 
     const footer = details.createDiv({ cls: "snapvault-card-footer" });
@@ -316,10 +324,10 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     addAction(actions, "从备份恢复…", () => new RestoreModal(this.app, this.plugin, plan).open(), "secondary");
     addAction(manage, "编辑", () => this.openEditor(plan), "ghost");
     addAction(manage, plan.enabled ? "暂停" : "启用", () => void this.togglePlan(plan), "ghost");
-    addAction(manage, "立即彻底清理", () => this.confirmPurge(plan), "ghost");
+    addAction(manage, "立即清理已过期备份", () => void this.confirmPurge(plan), "ghost");
     addAction(manage, "删除", () => this.confirmDelete(plan), "danger");
 
-    this.liveCards.set(plan.id, { badge, stateEl, scheduleEl, verifyEl, readableEl, cleanupEl, errorEl });
+    this.liveCards.set(plan.id, { badge, stateEl, scheduleEl, verifyEl, readableEl, cleanupEl, cancelEl, errorEl });
   }
 
   /** Accordion behavior: keep one plan open at a time; closing all is allowed. */
@@ -418,6 +426,33 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     });
   }
 
+  private renderIncompleteWarning(page: HTMLElement): void {
+    const affected = this.plugin.settings.plans.filter((plan) => this.plugin.localState.plans[plan.id]?.lastIncompleteAt);
+    if (affected.length === 0) return;
+    const banner = page.createDiv({ cls: "snapvault-incomplete-banner" });
+    const icon = banner.createDiv({ cls: "snapvault-incomplete-icon" });
+    setIcon(icon, "circle-alert");
+    const copy = banner.createDiv({ cls: "snapvault-incomplete-copy" });
+    this.renderSettingHeading(copy, "上次备份不完整", "snapvault-incomplete-heading");
+    copy.createEl("p", {
+      text: tr(
+        "上次备份没有完成，本次备份并不完整。请尽快重新进行一次备份。已有成功恢复点仍然有效。",
+        "The previous backup did not finish and is incomplete. Please run another backup soon. Previously successful recovery points remain valid.",
+      ),
+    });
+    const details = affected.map((plan) => {
+      const runtime = this.plugin.localState.plans[plan.id];
+      const mode = runtime?.lastIncompleteMode === "full" ? tr("全量", "full") : tr("增量", "incremental");
+      const reason = runtime?.lastIncompleteReason === "user-cancelled"
+        ? tr("用户终止并已回滚本次数据", "cancelled by user; this run's data was rolled back")
+        : runtime?.lastIncompleteReason === "interrupted"
+          ? tr("Obsidian 在备份中退出或被中断", "Obsidian exited or was interrupted")
+          : tr("备份失败，未提交完整恢复点", "the attempt failed before completing");
+      return `${plan.name}（${mode} · ${formatDateTime(runtime?.lastIncompleteAt)} · ${reason}）`;
+    });
+    copy.createEl("p", { cls: "snapvault-incomplete-details", text: details.join("；") });
+  }
+
   private openEditor(plan: BackupPlan | undefined): void {
     new PlanModal(this.app, this.plugin, plan, () => {
       this.display();
@@ -487,6 +522,21 @@ export class SnapVaultSettingTab extends PluginSettingTab {
       refs.scheduleEl.setText(scheduleText);
       refs.verifyEl.setText(verificationLine(runtime));
       refs.cleanupEl.setText(cleanupLine(runtime));
+      const canCancel =
+        active?.planId === plan.id &&
+        active.kind === "backup" &&
+        !active.cancelling &&
+        ["preparing", "scanning", "uploading"].includes(active.phase);
+      refs.cancelEl.toggleClass("snapvault-is-hidden", !canCancel);
+      if (canCancel) {
+        refs.cancelEl.disabled = false;
+        refs.cancelEl.setText(tr("终止本次备份", "Stop backup"));
+      }
+      else if (active?.planId === plan.id && active.kind === "backup" && active.cancelling) {
+        refs.cancelEl.toggleClass("snapvault-is-hidden", false);
+        refs.cancelEl.disabled = true;
+        refs.cancelEl.setText(tr("正在终止…", "Stopping…"));
+      }
       if (plan.readableBackups === "off") {
         refs.readableEl.setText(tr("可读备份文件夹：已关闭（仍保留可校验恢复点）", "Readable backup folders: off (checksummed recovery points are still kept)"));
       } else if (runtime?.lastReadableEmpty) {
@@ -579,14 +629,29 @@ export class SnapVaultSettingTab extends PluginSettingTab {
     }
   }
 
-  private confirmPurge(plan: BackupPlan): void {
+  private async confirmPurge(plan: BackupPlan): Promise<void> {
+    if (this.plugin.isBusy()) {
+      new Notice(tr("SnapVault：已有任务正在运行，请稍后再试。", "SnapVault: Another task is already running. Please try again later."));
+      return;
+    }
+    let expiredCount: number;
+    let protectedCount: number;
+    try {
+      const snapshots = await this.plugin.createRepository(plan).getAllSnapshots();
+      const selection = selectExpiredSnapshots(snapshots, new Date(), plan.retention);
+      expiredCount = selection.expired.length;
+      protectedCount = selection.retained.length;
+    } catch (error) {
+      new Notice(`SnapVault: ${localizeText(describeError(error))}`, 10000);
+      return;
+    }
     new ConfirmModal(this.app, {
-      title: tr("立即彻底清理过期备份", "Purge expired backups now"),
+      title: tr("立即清理已过期备份", "Clean up expired backups now"),
       message: tr(
-        `将立即清理“${plan.name}”中已经过期、且不受“至少保留恢复点数”保护的恢复点，并跳过回收区与 GC 的宽限期。\n\n• 过期恢复点会从列表和可读备份文件夹移除。\n• 仅属于这些过期恢复点的隐藏数据对象会立即永久删除，之后无法再恢复。\n• 仍被保留恢复点引用的共享对象不会删除；未过期或被最少保留数保护的恢复点不会删除。\n• 如果目标开启 OSS 版本控制，旧对象版本仍需按 OSS 规则处理。\n\n只有确认不再需要这些过期版本时才继续。常规备份不需要执行此操作。`,
-        `Immediately purge recovery points for “${plan.name}” that are already expired and not protected by “minimum recovery points”, bypassing both the trash and GC grace periods.\n\n• Expired recovery points are removed from the list and readable backup folders.\n• Hidden objects used only by those expired points are permanently deleted now and cannot be restored.\n• Shared objects still referenced by retained recovery points are kept; retained, non-expired points are never deleted.\n• With OSS bucket versioning, older object versions remain subject to OSS rules.\n\nContinue only if you are sure these expired versions are no longer needed. Normal backups never require this action.`,
+        `将立即清理“${plan.name}”中已经过期、且不受“至少保留恢复点数”保护的恢复点，并跳过回收区与 GC 的宽限期。\n\n本次检查结果：可清理 ${expiredCount} 个已过期恢复点；受保留策略保护 ${protectedCount} 个恢复点。\n\n• 过期恢复点会从列表和可读备份文件夹移除。\n• 仅属于这些过期恢复点的隐藏数据对象会立即永久删除，之后无法再恢复。\n• 仍被保留恢复点引用的共享对象不会删除；未过期或被最少保留数保护的恢复点不会删除。\n• 如果目标开启云厂商对象存储的版本控制，旧对象版本仍需按其规则处理。\n\n只有确认不再需要这些过期版本时才继续。常规备份不需要执行此操作。`,
+        `Immediately purge recovery points for “${plan.name}” that are already expired and not protected by “minimum recovery points”, bypassing both the trash and GC grace periods.\n\nChecked now: ${expiredCount} expired ${expiredCount === 1 ? "recovery point" : "recovery points"} eligible for cleanup; ${protectedCount} ${protectedCount === 1 ? "recovery point is" : "recovery points are"} protected by retention.\n\n• Expired recovery points are removed from the list and readable backup folders.\n• Hidden objects used only by those expired points are permanently deleted now and cannot be restored.\n• Shared objects still referenced by retained recovery points are kept; retained, non-expired points are never deleted.\n• With object-storage bucket versioning, older object versions remain subject to that provider's rules.\n\nContinue only if you are sure these expired versions are no longer needed. Normal backups never require this action.`,
       ),
-      confirmLabel: tr("永久删除过期备份", "Permanently purge expired backups"),
+      confirmLabel: tr("永久删除已过期备份", "Permanently delete expired backups"),
       danger: true,
       onConfirm: async () => {
         await this.plugin.purgeExpiredNow(plan.id);

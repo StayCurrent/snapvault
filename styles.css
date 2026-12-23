@@ -778,6 +778,62 @@
   display: flex;
 }
 
+.snapvault-progress-cancel {
+  display: none;
+  align-self: flex-end;
+  /* The overlay is click-through so it doesn't block Obsidian; its real
+     buttons must explicitly opt back into pointer events. */
+  pointer-events: auto;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.55);
+  color: #fecaca;
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.snapvault-progress-cancel.is-visible {
+  display: inline-flex;
+}
+
+.snapvault-progress-cancel:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.snapvault-card-cancel {
+  margin-top: 8px;
+}
+
+.snapvault-card-cancel.snapvault-is-hidden {
+  display: none;
+}
+
+.snapvault-incomplete-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 15px;
+  border: 1px solid color-mix(in srgb, #dc2626 38%, var(--sv-border));
+  background: color-mix(in srgb, #dc2626 7%, var(--background-primary));
+}
+
+.snapvault-incomplete-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #b91c1c;
+}
+
+.snapvault-incomplete-icon svg { width: 20px; height: 20px; }
+.snapvault-incomplete-copy { min-width: 0; }
+.snapvault-incomplete-heading .setting-item-name { color: #b91c1c; font-size: 1rem; font-weight: 720; margin: 0; }
+.snapvault-incomplete-copy p { margin: 4px 0 0; color: var(--text-normal); font-size: 0.82rem; line-height: 1.6; }
+.snapvault-incomplete-copy .snapvault-incomplete-details { color: var(--text-muted); font-size: 0.74rem; }
+
 @keyframes snapvault-overlay-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }

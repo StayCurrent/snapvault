@@ -26,6 +26,7 @@ import { localizeDom, localizeText, tr } from "../i18n";
 interface FormState {
   name: string;
   kind: "local" | "oss";
+  provider: "aliyun" | "s3";
   localPath: string;
   region: string;
   bucket: string;
@@ -73,6 +74,7 @@ export class PlanModal extends Modal {
     this.state = {
       name: existing?.name ?? defaultPlanName(),
       kind: target?.kind ?? "local",
+      provider: target?.kind === "oss" ? (target.provider ?? "aliyun") : "aliyun",
       localPath: target?.kind === "local" ? target.path : defaultLocal,
       region: target?.kind === "oss" ? target.region : "cn-hangzhou",
       bucket: target?.kind === "oss" ? target.bucket : "",
@@ -147,19 +149,21 @@ export class PlanModal extends Modal {
         : "选择一个你信任、且有足够空间的位置。")
       .addDropdown((dropdown) => {
         dropdown
-          .addOption("local", "本地 / 外接盘 / NAS 挂载目录")
+          .addOption("local", "本地文件夹 / 外接盘 / 已挂载 NAS")
           .addOption("oss", "阿里云 OSS")
-          .setValue(this.state.kind)
+          .addOption("s3", "S3 兼容对象存储（Beta）")
+          .setValue(this.state.kind === "oss" ? this.state.provider : "local")
           .onChange((value) => {
-            this.state.kind = value === "oss" ? "oss" : "local";
+            this.state.kind = value === "oss" || value === "s3" ? "oss" : "local";
+            this.state.provider = value === "s3" ? "s3" : "aliyun";
             this.updateTargetVisibility();
           });
       });
 
     this.localGroup = destination.createDiv({ cls: "snapvault-form-group is-local" });
     new Setting(this.localGroup)
-      .setName("备份到的目标文件夹")
-      .setDesc("填写绝对路径。不能位于知识库内部，也不能包含知识库；同一块硬盘上的另一个文件夹不防硬盘损坏。")
+      .setName("本地或 NAS 目标文件夹")
+      .setDesc("填写绝对路径；NAS 须先由操作系统挂载，Windows 可直接填写 UNC 共享路径（\\\\服务器\\共享名\\文件夹）。凭据由系统或 NAS 客户端管理，插件不保存 SMB 密码。目标不能位于知识库内部或包含知识库；同一硬盘上的另一文件夹不防硬盘损坏。")
       .addText((text) => {
         text.inputEl.addClass("snapvault-wide-input");
         text.setPlaceholder("例如 D:\\Backups\\MyVault").setValue(this.state.localPath).onChange((value) => {
@@ -402,7 +406,7 @@ export class PlanModal extends Modal {
       });
     retention.createDiv({
       cls: "snapvault-retention-hint",
-      text: "到期不等于立刻释放磁盘空间：默认还要经过 7 天回收宽限和 7 天 GC 宽限，只有后续成功备份（或手动“立即彻底清理”）才会真正删除隐藏的唯一数据对象。上述宽限对本地目录与阿里云 OSS 同样适用；仍被保留恢复点引用的共享对象会继续保留。",
+      text: "到期不等于立刻释放磁盘空间：默认还要经过 7 天回收宽限和 7 天 GC 宽限，只有后续成功备份（或手动“立即清理已过期备份”）才会真正删除隐藏的唯一数据对象。该按钮只处理已过期且不受最少保留数保护的恢复点；受保护的最新恢复点及其共享对象继续保留。上述规则对本地目录与云厂商对象存储同样适用。",
     });
 
     const warning = contentEl.createDiv({ cls: "snapvault-modal-warning" });
@@ -452,6 +456,7 @@ export class PlanModal extends Modal {
     if (this.state.kind === "local") return { kind: "local", path: this.state.localPath.trim() };
     return {
       kind: "oss",
+      ...(this.state.provider === "s3" ? { provider: "s3" as const } : {}),
       region: this.state.region.trim(),
       bucket: this.state.bucket.trim(),
       prefix: this.state.prefix.trim(),

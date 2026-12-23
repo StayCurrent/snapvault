@@ -195,6 +195,8 @@ const EN: Record<string, string> = {
   "全选": "Select all",
   "全不选": "Clear all",
   "立即彻底清理": "Purge expired now",
+  "立即清理已过期备份": "Clean up expired backups now",
+  "到期不等于立刻释放磁盘空间：默认还要经过 7 天回收宽限和 7 天 GC 宽限，只有后续成功备份（或手动“立即清理已过期备份”）才会真正删除隐藏的唯一数据对象。该按钮只处理已过期且不受最少保留数保护的恢复点；受保护的最新恢复点及其共享对象继续保留。上述规则对本地目录与云厂商对象存储同样适用。": "Expiry does not free disk space immediately: by default there are two grace periods—7 days in trash, then 7 days awaiting GC. Only a later successful backup, or Clean up expired backups now, physically deletes unique hidden objects. This action only handles recovery points that are expired and not protected by the minimum-retained count; protected recent recovery points and their shared objects remain. The same rules apply to local folders and object storage from any cloud provider.",
   "导入文件过大，不像是 SnapVault 备份计划导出文件。": "The import file is too large to be a SnapVault backup-plan export.",
   "文件不是有效的 JSON。": "The file is not valid JSON.",
   "这不是 SnapVault 的备份计划导出文件。": "This is not a SnapVault backup-plan export file.",
@@ -214,6 +216,14 @@ const EN: Record<string, string> = {
   "正在测试连接、写入和读回…": "Testing connection, write, and read-back…",
   "请填写 OSS AccessKey ID 和 AccessKey Secret。": "Enter the OSS AccessKey ID and AccessKey Secret.",
   "正在保存…": "Saving…",
+  "本地文件夹 / 外接盘 / 已挂载 NAS": "Local folder / external drive / mounted NAS",
+  "本地或 NAS 目标文件夹": "Local or NAS destination folder",
+  "填写绝对路径；NAS 须先由操作系统挂载，Windows 可直接填写 UNC 共享路径（\\\\服务器\\共享名\\文件夹）。凭据由系统或 NAS 客户端管理，插件不保存 SMB 密码。目标不能位于知识库内部或包含知识库；同一硬盘上的另一文件夹不防硬盘损坏。": "Enter an absolute path. Mount the NAS through your operating system first; on Windows you may enter a UNC share path (\\\\server\\share\\folder). The OS or NAS client manages credentials—SnapVault never stores SMB passwords. The target cannot be inside or contain the vault; another folder on the same disk does not protect against disk failure.",
+  "对象存储协议": "Object-storage protocol",
+  "S3 兼容对象存储（Beta）": "S3-compatible object storage (Beta)",
+  "阿里云 OSS（原生接口）": "Alibaba Cloud OSS (native API)",
+  "S3 兼容对象存储（AWS Signature V4）": "S3-compatible object storage (AWS Signature V4)",
+  "阿里云 OSS 使用原生驱动；AWS S3、Cloudflare R2、MinIO 等 S3 兼容服务使用 AWS Signature V4（Beta，请先在测试 Bucket 验证）。请按存储商文档填写 Endpoint 与 Region。": "Alibaba Cloud OSS uses its native driver. AWS S3, Cloudflare R2, MinIO and other S3-compatible services use AWS Signature V4 (beta—test with a non-critical bucket first). Enter Endpoint and Region according to your provider's documentation.",
 };
 
 function translateTrimmed(text: string): string | undefined {

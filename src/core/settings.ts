@@ -4,6 +4,7 @@ import { SnapVaultError } from "./errors";
 import { PLAN_ID_RE, formatDateYmd } from "./format";
 import {
   sanitizeOssPrefix,
+  isMountedNetworkPath,
   validateBucketName,
   validateOssRegion,
 } from "./path-utils";
@@ -81,8 +82,8 @@ export function defaultBackupSchedule(): BackupSchedule {
 export function validateTargetConfig(config: TargetConfig): TargetConfig {
   if (config.kind === "local") {
     const value = config.path.trim();
-    if (!value || !path.isAbsolute(value)) {
-      throw new SnapVaultError("BAD_TARGET_CONFIG", "备份到的目标文件夹必须是绝对路径。");
+    if (!value || (!path.isAbsolute(value) && !isMountedNetworkPath(value))) {
+      throw new SnapVaultError("BAD_TARGET_CONFIG", "本地 / NAS 文件夹必须是绝对路径；Windows 网络共享可填 \\\\服务器\\共享名\\文件夹。");
     }
     return { kind: "local", path: path.resolve(value) };
   }
@@ -108,6 +109,7 @@ export function validateTargetConfig(config: TargetConfig): TargetConfig {
     }
     return {
       kind: "oss",
+      ...(config.provider === "s3" ? { provider: "s3" as const } : {}),
       region,
       bucket,
       prefix,

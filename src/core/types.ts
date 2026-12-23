@@ -31,6 +31,8 @@ export interface LocalTargetConfig {
 
 export interface OssTargetConfig {
   kind: "oss";
+  /** Object-storage protocol driver. Missing means existing Alibaba OSS plans. */
+  provider?: "aliyun" | "s3";
   region: string;
   bucket: string;
   /** Optional prefix inside the bucket, normalized without leading/trailing slash. */
@@ -156,6 +158,13 @@ export interface PlanRuntimeState {
   lastSnapshotId?: string;
   lastAttemptAt?: string;
   lastAttemptMode?: BackupMode;
+  /** Persisted while a backup is being prepared/uploaded; cleared at commit or rollback. */
+  activeBackup?: { mode: BackupMode; startedAt: string; trigger: "manual" | "schedule" };
+  /** Last attempt ended before a recovery point was committed. Cleared by the next success. */
+  lastIncompleteAt?: string;
+  lastIncompleteMode?: BackupMode;
+  lastIncompleteReason?: "user-cancelled" | "interrupted" | "failed";
+  lastIncompleteRolledBackObjects?: number;
   lastError?: string;
   lastErrorCode?: string;
   consecutiveFailures: number;

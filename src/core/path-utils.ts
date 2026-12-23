@@ -1,6 +1,11 @@
 import path from "node:path";
 import { SnapVaultError } from "./errors";
 
+/** True for Windows UNC shares (\\server\share\folder) or POSIX UNC-style //server/share paths. */
+export function isMountedNetworkPath(value: string): boolean {
+  return /^\\\\[^\\/\s]+\\[^\\/\s]+/.test(value) || /^\/\/[^/\s]+\/[^/\s]+/.test(value);
+}
+
 export function storageKeySegments(key: string, allowTrailingSlash = false): string[] {
   if (key === "") return [];
   if (key.includes("\\") || key.includes("\0")) {

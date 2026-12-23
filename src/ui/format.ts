@@ -121,6 +121,7 @@ export function statusView(
   active: ActiveTask | null,
 ): StatusView {
   if (active?.planId === plan.id) {
+    if (active.kind === "backup" && active.cancelling) return { label: tr("正在终止备份", "Stopping backup"), tone: "warning" };
     const label =
       active.kind === "backup"
         ? tr("正在备份", "Backing up")
@@ -132,6 +133,7 @@ export function statusView(
     return { label, tone: "active" };
   }
   if (!plan.enabled) return { label: tr("已暂停", "Paused"), tone: "muted" };
+  if (runtime?.lastIncompleteAt) return { label: tr("上次备份不完整", "Last backup incomplete"), tone: "warning" };
   if (runtime?.lastError) return { label: tr("上次失败", "Last run failed"), tone: "error" };
   if (!runtime?.lastSuccessAt) return { label: tr("等待首次备份", "Waiting for first backup"), tone: "warning" };
   return { label: tr("已保护", "Protected"), tone: "ok" };

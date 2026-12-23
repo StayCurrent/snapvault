@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.2 — 2026-12-23 (clickable overlay stop button)
+
+- Fixed the progress-overlay **Stop backup** button appearing clickable but letting clicks pass through: the overlay root intentionally uses `pointer-events: none`, and the button did not override it. `.snapvault-progress-cancel` now sets `pointer-events: auto`, so clicking it reaches `cancelActiveBackup()` and aborts pre-commit upload work. The main-card Stop button was already outside the overlay and unaffected.
+- Added a static regression assertion; 63 tests pass, typecheck/build pass. Cancellation still stops between files/uploads: the in-flight HTTP request may run until its own timeout before rollback completes.
+- Added an experimental **S3-compatible object storage (Beta)** choice directly beside Local/NAS and Alibaba Cloud OSS in Target type. It uses AWS Signature V4; the existing Alibaba OSS native driver remains the default for old plans. Beta is explicitly labelled and must be tested on a non-critical bucket; real-provider validation and broader compatibility tests are still pending.
+- Expanded the local target label to **Local folder / external drive / mounted NAS**. Windows UNC shares (`\\server\share\folder`) and OS-mounted SMB/NFS paths are recognized; OS/NAS client manages credentials. Direct SMB/WebDAV and real reconnect/performance acceptance remain separate future work.
+- Added mounted-network-path unit coverage; 13 test files / 64 tests pass. No standalone Delete all backups action is planned: retention days + minimum recovery points + Clean up expired backups now cover the intended lifecycle.
+
+## 1.1.1 — 2026-12-23 (backup cancellation, rollback and incomplete recovery)
+
+- Backup progress overlay and expanded plan card now offer **Stop backup** during preparing/scanning/uploading. Cancellation stops further work, rolls back objects newly uploaded by that attempt when unreferenced by active or trashed manifests, and never deletes committed recovery points or shared objects.
+- Runtime persists an `activeBackup` marker. Manual stop and ordinary failure record an incomplete attempt; an Obsidian exit/crash leaves the marker and the next startup warns that the previous backup is incomplete and asks for another backup soon. A successful commit clears the marker immediately and the main page clears the incomplete banner.
+- Completed-task progress banners are announced once per run; language changes or other UI refreshes no longer replay “incremental backup complete”.
+- Renewed retention wording: **Clean up expired backups now**. The confirmation dynamically reads current snapshots and shows expired-eligible vs protected recovery-point counts; completion reports removed count, freed bytes and protected count. It still only removes expired, non-minimum-count-protected data.
+- Existing test suite: 63 tests across twelve files pass; typecheck/build pass. Generic S3-compatible storage, official mounted-NAS validation and their UI/docs changes remain planned for a later 1.2.0 milestone and are not included here.
+
 ## 1.1.0 — 2026-12-21 (plan import/export, transparent retention, bilingual README)
 
 ### Added — backup plan import / export

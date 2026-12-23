@@ -21,6 +21,8 @@ export interface BackupEngineOptions {
   deviceId: string;
   deviceName: string;
   signal?: AbortSignal;
+  /** Called after this run successfully uploaded (or repaired) one object. */
+  onObjectUploaded?: (hash: string) => void;
   now?: () => Date;
   onProgress?: (progress: BackupProgress) => void;
 }
@@ -110,6 +112,7 @@ export class BackupEngine {
             const result = await this.repo.ensureObject(entry.hash, read.data, { repair: true });
             verifiedFullHashes.add(entry.hash);
             if (result === "uploaded") {
+              this.options.onObjectUploaded?.(entry.hash);
               runStats.uploadedObjects += 1;
               runStats.uploadedBytes += read.data.byteLength;
             } else {
@@ -129,6 +132,7 @@ export class BackupEngine {
           const result = await this.repo.ensureObject(entry.hash, read.data, { repair: false });
           knownRemoteHashes.add(entry.hash);
           if (result === "uploaded") {
+            this.options.onObjectUploaded?.(entry.hash);
             runStats.uploadedObjects += 1;
             runStats.uploadedBytes += read.data.byteLength;
           } else {

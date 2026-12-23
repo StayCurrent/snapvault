@@ -62,6 +62,7 @@ export interface ActiveTask {
   total?: number;
   currentPath?: string;
   startedAt: number;
+  cancelling?: boolean;
 }
 
 function formatBytes(bytes: number): string {
@@ -95,6 +96,7 @@ export default class SnapVaultPlugin extends Plugin {
   private timer: number | undefined;
   private isUnloading = false;
   private activeAbort: AbortController | undefined;
+  private cancelBackupRequested = false;
   private lastUiProgressAt = 0;
   private readonly notifiedFailures = new Map<string, string>();
   /** One-shot per-session full backups scheduled X seconds after Obsidian starts this plugin. */
@@ -137,9 +139,28 @@ export default class SnapVaultPlugin extends Plugin {
         stateMigrated = true;
       }
     }
+    let interruptedBackup = false;
+    for (const runtime of Object.values(this.localState.plans)) {
+      if (!runtime.activeBackup) continue;
+      runtime.lastIncompleteAt = new Date().toISOString();
+      runtime.lastIncompleteMode = runtime.activeBackup.mode;
+      runtime.lastIncompleteReason = "interrupted";
+      delete runtime.activeBackup;
+      interruptedBackup = true;
+      stateMigrated = true;
+    }
     if (stateMigrated) await this.persistState();
     this.secrets = new SecretCredentialStore(this.app.secretStorage);
-    this.progressOverlay = new BackupProgressOverlay();
+    this.progressOverlay = new BackupProgressOverlay(() => this.cancelActiveBackup());
+    if (interruptedBackup) {
+      new Notice(
+        tr(
+          "SnapVault：检测到上次备份没有完成，上次备份并不完整。请尽快重新进行一次备份；已有恢复点仍然保留。",
+          "SnapVault: The previous backup did not finish and is incomplete. Please run another backup soon; existing recovery points remain intact.",
+        ),
+        12000,
+      );
+    }
 
     // Same upward-arrow-in-shield mark as the community listing artwork. The
     // monochrome SVG follows Obsidian's currentColor/theme conventions.
@@ -394,6 +415,39 @@ export default class SnapVaultPlugin extends Plugin {
     this.notifyUi(true);
   }
 
+  /** User-initiated stop. Only pre-commit backup work can be cancelled/rolled back. */
+  cancelActiveBackup(): boolean {
+    const task = this.activeTask;
+    if (!task || task.kind !== "backup" || task.cancelling) return false;
+    if (!["preparing", "scanning", "uploading"].includes(task.phase)) return false;
+    task.cancelling = true;
+    this.cancelBackupRequested = true;
+    this.activeAbort?.abort();
+    new Notice(tr("SnapVault：正在终止本次备份并回滚本次产生的数据…", "SnapVault: Stopping this backup and rolling back data created by this run…"), 5000);
+    this.notifyUi(true);
+    return true;
+  }
+
+  /** Delete only objects uploaded by this attempt that no committed or trashed manifest references. */
+  private async rollbackUncommittedUploads(repository: BackupRepository, uploaded: Set<string>): Promise<number> {
+    if (uploaded.size === 0) return 0;
+    const referenced = new Set<string>();
+    for (const snapshot of await repository.getAllSnapshots()) {
+      for (const file of snapshot.files) referenced.add(file.hash);
+    }
+    for (const entry of await repository.listTrashSnapshots()) {
+      for (const file of entry.manifest.files) referenced.add(file.hash);
+    }
+    let deleted = 0;
+    for (const hash of uploaded) {
+      if (referenced.has(hash)) continue;
+      await repository.target.delete(repository.objectKey(hash));
+      await repository.deleteGcMarker(hash).catch(() => undefined);
+      deleted += 1;
+    }
+    return deleted;
+  }
+
   private explainFailure(error: unknown): string {
     const message = describeError(error);
     const code = errorCode(error);
@@ -435,6 +489,8 @@ export default class SnapVaultPlugin extends Plugin {
     const startedAt = Date.now();
     const abort = new AbortController();
     this.activeAbort = abort;
+    this.cancelBackupRequested = false;
+    const uploadedThisRun = new Set<string>();
     this.activeTask = {
       kind: "backup",
       planId: plan.id,
@@ -448,6 +504,7 @@ export default class SnapVaultPlugin extends Plugin {
     try {
       runtime.lastAttemptAt = new Date(startedAt).toISOString();
       runtime.lastAttemptMode = requestedMode;
+      runtime.activeBackup = { mode: requestedMode, startedAt: runtime.lastAttemptAt, trigger };
       await this.persistState();
       const target = this.createTargetForPlan(plan);
       const engine = new BackupEngine({
@@ -458,6 +515,7 @@ export default class SnapVaultPlugin extends Plugin {
         deviceId: this.localState.deviceId,
         deviceName: this.localState.deviceName,
         signal: abort.signal,
+        onObjectUploaded: (hash) => uploadedThisRun.add(hash),
         onProgress: (progress) => this.setActiveProgress(progress),
       });
       result = await engine.run(requestedMode);
@@ -471,10 +529,18 @@ export default class SnapVaultPlugin extends Plugin {
       runtime.lastUploadedObjects = result.runStats.uploadedObjects;
       runtime.lastUploadedBytes = result.runStats.uploadedBytes;
       runtime.consecutiveFailures = 0;
+      delete runtime.activeBackup;
+      delete runtime.lastIncompleteAt;
+      delete runtime.lastIncompleteMode;
+      delete runtime.lastIncompleteReason;
+      delete runtime.lastIncompleteRolledBackObjects;
       delete runtime.lastError;
       delete runtime.lastErrorCode;
       delete runtime.nextRetryAt;
       this.notifiedFailures.delete(plan.id);
+      // Persist the committed recovery point immediately, before convenience
+      // publishing/cleanup. A later crash must not report this run as incomplete.
+      await this.persistState();
 
       const repository = new BackupRepository(target, runtime.backupSetId);
       if (plan.readableBackups === "off") {
@@ -576,11 +642,33 @@ export default class SnapVaultPlugin extends Plugin {
         if (!this.isUnloading) {
           new Notice(tr("SnapVault：新恢复点已经提交到目标，但无法保存本机运行状态。请到设置中运行“验证恢复点”确认。", "SnapVault: The new recovery point was committed at the target, but local runtime state could not be saved. Use Verify recovery point in settings to confirm."), 10000);
         }
-      } else if (isAbortError(error) || abort.signal.aborted || this.isUnloading) {
-        runtime.lastError = "备份被中断，本次没有提交新的恢复点。";
+      } else if (isAbortError(error) || abort.signal.aborted || this.isUnloading || this.cancelBackupRequested) {
+        let rolledBack = 0;
+        try {
+          rolledBack = await this.rollbackUncommittedUploads(new BackupRepository(this.createTargetForPlan(plan), runtime.backupSetId), uploadedThisRun);
+        } catch {
+          // The incomplete marker is still persisted; leftover unreferenced
+          // objects are safe and can be collected by normal GC later.
+        }
+        const userCancelled = this.cancelBackupRequested && !this.isUnloading;
+        runtime.lastIncompleteAt = new Date().toISOString();
+        runtime.lastIncompleteMode = requestedMode;
+        runtime.lastIncompleteReason = userCancelled ? "user-cancelled" : "interrupted";
+        runtime.lastIncompleteRolledBackObjects = rolledBack;
+        delete runtime.activeBackup;
+        runtime.lastError = userCancelled
+          ? `本次备份已终止并回滚 ${rolledBack} 个本次新增的未引用对象；本次备份并不完整。`
+          : "上次备份没有完成，本次备份并不完整。请尽快重新备份。";
         runtime.lastErrorCode = "ABORTED";
         await this.persistState().catch(() => undefined);
+        if (userCancelled && !this.isUnloading) {
+          new Notice(tr("SnapVault：本次备份已终止并回滚本次新增的数据；本次备份并不完整，请尽快重新备份。", "SnapVault: This backup was stopped and its newly created data was rolled back. The backup is incomplete—run another backup soon."), 10000);
+        }
       } else {
+        runtime.lastIncompleteAt = new Date().toISOString();
+        runtime.lastIncompleteMode = requestedMode;
+        runtime.lastIncompleteReason = "failed";
+        delete runtime.activeBackup;
         runtime.lastError = this.explainFailure(error);
         runtime.lastErrorCode = errorCode(error) ?? "UNKNOWN";
         runtime.consecutiveFailures = (runtime.consecutiveFailures ?? 0) + 1;
@@ -596,6 +684,7 @@ export default class SnapVaultPlugin extends Plugin {
         }
       }
     } finally {
+      this.cancelBackupRequested = false;
       this.activeTask = null;
       this.activeAbort = undefined;
       this.notifyUi();
@@ -719,8 +808,8 @@ export default class SnapVaultPlugin extends Plugin {
       await this.persistState();
       new Notice(
         tr(
-          `SnapVault：已彻底清理过期备份，释放 ${formatBytes(result.freedBytes)}；保留的恢复点与共享对象未被删除。`,
-          `SnapVault: Expired backups were purged, freeing ${formatBytes(result.freedBytes)}; retained recovery points and shared objects were kept.`,
+          `SnapVault：已清理 ${result.removedSnapshotIds.length} 个已过期备份，释放 ${formatBytes(result.freedBytes)}；${result.retainedSnapshotIds.length} 个受保护恢复点及其共享对象未被删除。`,
+          `SnapVault: Cleaned ${result.removedSnapshotIds.length} expired ${result.removedSnapshotIds.length === 1 ? "backup" : "backups"}, freeing ${formatBytes(result.freedBytes)}; ${result.retainedSnapshotIds.length} protected recovery points and their shared objects were kept.`,
         ),
         7000,
       );
@@ -729,7 +818,7 @@ export default class SnapVaultPlugin extends Plugin {
       const message = this.explainFailure(error);
       runtime.lastCleanupError = message;
       await this.persistState().catch(() => undefined);
-      new Notice(tr(`SnapVault：彻底清理没有完成：${message}`, `SnapVault: Deep cleanup did not complete: ${message}`), 10000);
+      new Notice(tr(`SnapVault：清理已过期备份没有完成：${message}`, `SnapVault: Cleaning expired backups did not complete: ${message}`), 10000);
       return null;
     } finally {
       this.activeTask = null;

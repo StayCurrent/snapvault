@@ -75,7 +75,7 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     // Settings headings must go through Setting.setName(...).setHeading().
     expect(settingsUi).not.toMatch(/createEl\("h[1-6]"/);
     expect(settingsUi).toContain("new Setting(containerEl).setName(text).setHeading()");
-    expect((settingsUi.match(/this\.renderSettingHeading\(/g) ?? []).length).toBe(7);
+    expect((settingsUi.match(/this\.renderSettingHeading\(/g) ?? []).length).toBe(8);
     expect(css).not.toContain("!important");
     expect(css).toContain(".snapvault-settings .snapvault-setting-heading.setting-item");
     expect(css).toContain(".snapvault-progress-overlay.is-visible");
@@ -125,7 +125,9 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     expect(ui).toContain('text: "导出"');
     expect(ui).toContain("new ExportPlansModal(this.app, this.plugin, this.plugin.settings.plans).open()");
     expect(ui).toContain("new ImportPlansModal(this.app, this.plugin, file.name, parsed.plans, parsed.credentials");
-    expect(ui).toContain('addAction(manage, "立即彻底清理", () => this.confirmPurge(plan), "ghost")');
+    expect(ui).toContain('addAction(manage, "立即清理已过期备份", () => void this.confirmPurge(plan), "ghost")');
+    expect(ui).toContain("expiredCount = selection.expired.length");
+    expect(ui).toContain("protectedCount = selection.retained.length");
     expect(ui).toContain("refs.cleanupEl.setText(cleanupLine(runtime))");
     expect(modal).toContain("No OSS AccessKey ID, AccessKey Secret or security token is included by default");
     expect(modal).toContain("OSS credentials are not in the file");
@@ -151,11 +153,16 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     expect(main).toContain("for (const item of credentialCopies) this.secrets.setOssCredential(item.planId, item.credential)");
     expect(planModal).toContain("snapvault-retention-hint");
     expect(planModal).toContain("7 天回收宽限和 7 天 GC 宽限");
+    const overlay = await fs.readFile(path.join(root, "src", "ui", "progress-overlay.ts"), "utf8");
+    expect(overlay).toContain("private completionShown = false");
+    expect(overlay).toContain("this.completionShown = true");
+    expect(overlay).toContain("&& !this.completionShown");
     expect(css).toContain(".snapvault-plan-toolbar");
     expect(css).toMatch(/\.snapvault-transfer-file-input\s*\{[^}]*position:\s*absolute/s);
     expect(css).toMatch(/\.snapvault-transfer-file-input\s*\{[^}]*opacity:\s*0/s);
     expect(css).toContain(".snapvault-transfer-list");
     expect(css).toContain(".snapvault-transfer-sensitive");
+    expect(css).toMatch(/\.snapvault-progress-cancel\s*\{[^}]*pointer-events:\s*auto/s);
     expect(css).toContain(".snapvault-transfer-kind.is-secret-included");
     expect(css).toContain(".snapvault-retention-hint");
   });

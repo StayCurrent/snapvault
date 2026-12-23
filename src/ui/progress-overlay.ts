@@ -53,9 +53,14 @@ export class BackupProgressOverlay {
   private fillEl: HTMLDivElement | null = null;
   private trackEl: HTMLDivElement | null = null;
   private iconWrap: HTMLDivElement | null = null;
+  private cancelButton: HTMLButtonElement | null = null;
   private hideTimer: number | undefined;
   private lastPercent = 0;
   private lastTitle = "";
+  /** A completed-task banner is announced once; later unrelated UI refreshes must not replay it. */
+  private completionShown = false;
+
+  constructor(private readonly onCancel?: () => void) {}
 
   private mount(): void {
     // Use Obsidian's DOM helpers (not document.createElement) for popout-safe,
@@ -77,6 +82,11 @@ export class BackupProgressOverlay {
     this.fillEl = this.trackEl.createDiv({ cls: "snapvault-progress-fill" });
     this.detailEl = root.createDiv({ cls: "snapvault-progress-detail" });
     this.pathEl = root.createDiv({ cls: "snapvault-progress-path" });
+    this.cancelButton = root.createEl("button", { cls: "snapvault-progress-cancel", text: tr("终止本次备份", "Stop backup") });
+    this.cancelButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.onCancel?.();
+    });
     this.root = root;
   }
 
@@ -101,7 +111,9 @@ export class BackupProgressOverlay {
       this.hideTimer = undefined;
     }
     if (!active) {
-      if (this.root && this.lastPercent >= 100) {
+      this.cancelButton?.removeClass("is-visible");
+      if (this.root && this.lastPercent >= 100 && !this.completionShown) {
+        this.completionShown = true;
         const completedTitle = tr(this.lastTitle.replace("进行中", "完成"), this.lastTitle.replace(" in progress", " complete").replace("Verifying recovery point", "Recovery point verified").replace("Restoring backup", "Restore complete"));
         this.paint(
           "shield-check",
@@ -120,6 +132,13 @@ export class BackupProgressOverlay {
       return;
     }
     if (!this.root) this.mount();
+    this.completionShown = false;
+    const canCancel = active.kind === "backup" && !active.cancelling && ["preparing", "scanning", "uploading"].includes(active.phase);
+    this.cancelButton?.toggleClass("is-visible", canCancel);
+    if (this.cancelButton) {
+      this.cancelButton.disabled = active.cancelling === true;
+      this.cancelButton.setText(active.cancelling ? tr("正在终止…", "Stopping…") : tr("终止本次备份", "Stop backup"));
+    }
     const percent = taskProgressPercent(active);
     const icon =
       active.kind === "backup"
@@ -147,6 +166,8 @@ export class BackupProgressOverlay {
     this.fillEl = null;
     this.trackEl = null;
     this.iconWrap = null;
+    this.cancelButton = null;
     this.lastPercent = 0;
+    this.completionShown = false;
   }
 }

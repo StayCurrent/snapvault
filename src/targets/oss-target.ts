@@ -16,6 +16,7 @@ import {
   signOssV1,
 } from "./oss-signer";
 import type { PutOptions, StorageTarget, StoredObjectInfo } from "./target";
+import { canonicalS3Query, encodeS3Path, s3AmzDate, sha256Payload, signS3Request } from "./s3-signer";
 
 interface OssErrorPayload {
   Code?: string;
@@ -43,8 +44,8 @@ function parseXml(text: string): Record<string, unknown> {
   }
 }
 
-function normalizeEndpoint(endpoint: string | undefined, bucket: string, region: string): string {
-  if (!endpoint || endpoint.trim() === "") return `https://${bucket}.oss-${region}.aliyuncs.com`;
+function normalizeEndpoint(endpoint: string | undefined, bucket: string, region: string, provider: "aliyun" | "s3"): string {
+  if (!endpoint || endpoint.trim() === "") return provider === "s3" ? `https://${bucket}.s3.${region}.amazonaws.com` : `https://${bucket}.oss-${region}.aliyuncs.com`;
   let url: URL;
   try {
     url = new URL(endpoint.trim());
@@ -106,6 +107,7 @@ export class OssTarget implements StorageTarget {
   private readonly clock: () => Date;
   private readonly origin: string;
   private readonly remotePrefix: string;
+  private readonly provider: "aliyun" | "s3";
 
   constructor(
     config: OssTargetConfig,
@@ -117,6 +119,8 @@ export class OssTarget implements StorageTarget {
     const region = validateOssRegion(config.region);
     const prefix = sanitizeOssPrefix(config.prefix);
     this.config = { kind: "oss", region, bucket, prefix, ...(config.endpoint ? { endpoint: config.endpoint } : {}) };
+    if (config.provider === "s3") this.config.provider = "s3";
+    this.provider = this.config.provider ?? "aliyun";
     if (!credential.accessKeyId?.trim() || !credential.accessKeySecret) {
       throw new SnapVaultError("CREDENTIALS_MISSING", "请填写 OSS AccessKey ID 和 AccessKey Secret。");
     }
@@ -127,7 +131,7 @@ export class OssTarget implements StorageTarget {
     };
     this.transport = transport;
     this.clock = clock;
-    this.origin = normalizeEndpoint(config.endpoint, bucket, region);
+    this.origin = normalizeEndpoint(config.endpoint, bucket, region, this.provider);
     this.remotePrefix = prefix ? `${prefix}/` : "";
     this.description = `阿里云 OSS：${bucket}${prefix ? `/${prefix}` : ""}（${region}）`;
   }
@@ -141,7 +145,7 @@ export class OssTarget implements StorageTarget {
   }
 
   private buildUrl(remoteKey: string, query?: URLSearchParams): string {
-    const encoded = encodeOssObjectPath(remoteKey);
+    const encoded = this.provider === "s3" ? encodeS3Path(remoteKey) : encodeOssObjectPath(remoteKey);
     const base = encoded ? `${this.origin}/${encoded}` : `${this.origin}/`;
     if (!query) return base;
     const queryString = query.toString();
@@ -161,6 +165,51 @@ export class OssTarget implements StorageTarget {
       Date: this.clock().toUTCString(),
       ...(options.headers ?? {}),
     };
+    if (this.provider === "s3") {
+      delete headers.Date;
+      const { amzDate, dateStamp } = s3AmzDate(this.clock());
+      headers["x-amz-date"] = amzDate;
+      headers["x-amz-content-sha256"] = sha256Payload(options.body ?? new Uint8Array());
+      if (this.credential.securityToken) headers["x-amz-security-token"] = this.credential.securityToken;
+      const host = new URL(this.origin).host;
+      headers.Authorization = signS3Request({
+        method: options.method,
+        host,
+        region: this.config.region,
+        canonicalUri: `/${this.provider === "s3" ? encodeS3Path(options.remoteKey) : ""}`,
+        canonicalQuery: canonicalS3Query(options.query ?? new URLSearchParams()),
+        headers: { host, ...headers },
+        payloadHash: headers["x-amz-content-sha256"],
+        accessKeyId: this.credential.accessKeyId,
+        accessKeySecret: this.credential.accessKeySecret,
+        amzDate,
+        dateStamp,
+      });
+      const request: HttpRequest = {
+        url: this.buildUrl(options.remoteKey, options.query),
+        method: options.method,
+        headers,
+        ...(options.body ? { body: options.body } : {}),
+      };
+      let response: HttpResponse;
+      try {
+        response = await this.transport.send(request);
+      } catch (error) {
+        if (error instanceof SnapVaultError) throw error;
+        throw new SnapVaultError("OSS_NETWORK", "无法连接对象存储，请检查网络、Endpoint、Region、Bucket 和配置。", { cause: error });
+      }
+      if (options.expectedStatuses.includes(response.status)) return response;
+      if (options.parseErrorAs === "none" && response.status === 404) return response;
+      let code = "";
+      let message = "";
+      try {
+        const document = parseXml(new TextDecoder().decode(response.body));
+        const payload = (document.Error ?? document) as OssErrorPayload;
+        code = typeof payload.Code === "string" ? payload.Code : "";
+        message = typeof payload.Message === "string" ? payload.Message : "";
+      } catch { /* generic status error */ }
+      throw friendlyOssError(response.status, code, message);
+    }
     if (options.body) {
       headers["Content-MD5"] = md5Base64(options.body);
       headers["Content-Type"] = "application/octet-stream";
@@ -243,7 +292,9 @@ export class OssTarget implements StorageTarget {
     await this.signedSend({
       method: "PUT",
       remoteKey,
-      headers: options?.forbidOverwrite ? { "x-oss-forbid-overwrite": "true" } : undefined,
+      headers: options?.forbidOverwrite
+        ? this.provider === "s3" ? { "If-None-Match": "*" } : { "x-oss-forbid-overwrite": "true" }
+        : undefined,
       body: data,
       expectedStatuses: [200],
     });

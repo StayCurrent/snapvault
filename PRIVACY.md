@@ -1,6 +1,6 @@
 # SnapVault Privacy Statement
 
-_Applies to SnapVault 1.1.0. Last updated: 2026-12-21._
+_Applies to SnapVault 1.1.2. Last updated: 2026-12-21._
 
 SnapVault is a local-first desktop plugin. The plugin authors do not operate a server and do not receive your vault, credentials, usage data, or crash reports.
 
@@ -26,7 +26,7 @@ While a backup/verification/restore task is running, SnapVault shows a local pro
 - SnapVault has **no telemetry, analytics, ads, crash reporting, remote code loading, author server, or self-updater**.
 - Obsidian's own software update and community-plugin delivery are not part of SnapVault and follow Obsidian's policies.
 
-Backups in 1.1.0 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
+Backups in 1.1.2 are **not end-to-end encrypted**. The target stores note text, attachments, relative paths, device names and other manifest fields in readable form. Transport encryption and private bucket access control do not hide content from the cloud account or anyone who obtains its permissions. Use a local target if that is not acceptable.
 
 ## No payments or embedded advertising
 
@@ -37,7 +37,7 @@ Version 1.0.0 introduced the optional public support page through `manifest.json
 ## Credentials and local state
 
 - OSS AccessKey ID, AccessKey Secret and optional STS token are stored as one opaque value in Obsidian's `SecretStorage`, keyed per plan and local vault. SnapVault does not put them in `data.json`, manifests, objects, URLs or log messages. The OSS client sends the AccessKey ID in the `Authorization` header and a derived signature; the Secret is not transmitted.
-- Since 1.1.0, Export backup plans writes a local JSON file containing the selected plan names, destination configuration, backup scope, readable-folder mode, schedule and retention. **Credentials are excluded by default.** Only when the user explicitly enables the sensitive-credentials option does SnapVault read the selected OSS plans' stored AccessKey ID, AccessKey Secret and optional Security Token and write them as plain text into that JSON. A file exported with that option enabled must be protected like a password and deleted after import; SnapVault never uploads it or includes credentials in telemetry/logs. Export never includes backup contents, manifests, recovery history or local runtime state. You choose where your browser downloads the file; treat local filesystem paths and bucket/prefix names in it as private configuration.
+- Since 1.1.2, Export backup plans writes a local JSON file containing the selected plan names, destination configuration, backup scope, readable-folder mode, schedule and retention. **Credentials are excluded by default.** Only when the user explicitly enables the sensitive-credentials option does SnapVault read the selected OSS plans' stored AccessKey ID, AccessKey Secret and optional Security Token and write them as plain text into that JSON. A file exported with that option enabled must be protected like a password and deleted after import; SnapVault never uploads it or includes credentials in telemetry/logs. Export never includes backup contents, manifests, recovery history or local runtime state. You choose where your browser downloads the file; treat local filesystem paths and bucket/prefix names in it as private configuration.
 - On backup/verify/restore, the plugin reads the configured OSS secret into memory for that operation.
 - Because `SecretStorage` has no delete method in the current API, removing a plan or switching it to local writes an empty value for that secret ID.
 - The runtime state file lives outside the vault (see README for per-OS locations). It contains device ID, device name, vault path, backup-set IDs, timestamps, error/status summaries and counters. It contains no OSS secret. When you uninstall the plugin, Obsidian may leave this state folder behind; you can delete the SnapVault folder under the stated OS location yourself.
