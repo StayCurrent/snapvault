@@ -16,13 +16,17 @@ Scheduled backups · Versioned snapshots · Verified restore · Plan import &amp
 
 一款面向 Obsidian 库的定时备份插件，支持全量备份、增量备份，可自定义备份策略。备份目标支持本地目录、阿里云 OSS 等远程存储，同时支持自动清理过期备份，守护你的笔记文件，降低文件丢失风险。适合希望保存多个历史版本、定期校验备份并能在需要时找回旧笔记的用户；支持本地目录与远程OSS目录存储，不是同步工具。
 
-备份计划可以安全地导入和导出：导出时可选择全部或部分计划，**敏感 OSS 凭据默认不包含**；只有用户主动勾选后，才会把所选 OSS 计划的 AccessKey、Secret 与 Security Token（如有）以明文附在导出文件中。导入时可预览并勾选只导入其中一部分计划，所有新计划默认暂停、不覆盖现有计划。主界面还会展示保留清理的待回收恢复点、待 GC 对象及占用空间，并提供带二次确认的“立即彻底清理”。
+备份计划可以安全地导入和导出：导出时可选择全部或部分计划，**敏感 OSS 凭据默认不包含**；只有用户主动勾选后，才会把所选 OSS 计划的 AccessKey、Secret 与 Security Token（如有）以明文附在导出文件中。导入时可预览并勾选只导入其中一部分计划，所有新计划默认暂停、不覆盖现有计划。**备份进行中可随时终止并回滚本次新增数据**；若手动终止、失败或 Obsidian 中途退出，主界面会明确提示上次备份不完整并建议尽快重新备份。主界面还展示保留清理的待回收恢复点、待 GC 对象及占用空间，“立即清理已过期备份”确认前会显示可清理与受保护恢复点数量。
+
+除阿里云 OSS 原生接口外，也可选择 **S3 兼容对象存储（Beta）**；本地目标可填系统已挂载的 NAS（含 Windows UNC 共享路径）。S3 Beta 请先在非关键测试 Bucket 验证。
 
 ### 🇬🇧 English
 
 A scheduled backup plugin for your Obsidian vault. It supports full backup and incremental backup with customizable backup rules. You can back up your vault to local folders, remote storage such as Alibaba Cloud OSS, and set automatic cleanup for outdated backups to protect your notes from data loss. SnapVault keeps multiple historical versions, verifies backups, and makes restore a first-class feature. It is not a sync tool.
 
-Backup plans can be imported and exported safely. Export all plans or choose a subset; **sensitive OSS credentials are excluded by default**. Only after you explicitly opt in are the selected OSS plans’ AccessKey ID, AccessKey Secret and Security Token (if any) included as plain text. Import shows a preview with checkboxes so you can import only the plans you choose. New plans start paused and never overwrite existing plans. The main settings page also shows recovery points and objects waiting through the two retention grace periods, the space they occupy, and an explicitly confirmed **Purge expired now** action.
+Backup plans can be imported and exported safely. Export all plans or choose a subset; **sensitive OSS credentials are excluded by default**. Only after you explicitly opt in are the selected OSS plans’ AccessKey ID, AccessKey Secret and Security Token (if any) included as plain text. Import shows a preview with checkboxes so you can import only the plans you choose. New plans start paused and never overwrite existing plans. **An in-progress backup can be stopped and the data created by that attempt rolled back.** If you stop it, an attempt fails, or Obsidian exits mid-backup, the main page clearly warns that the last backup is incomplete and recommends running another backup soon. The main page also shows pending trash recovery points and GC objects with the space they occupy; **Clean up expired backups now** previews how many recovery points are eligible and how many are protected.
+
+Besides the native Alibaba Cloud OSS API, target type also offers **S3-compatible object storage (Beta)**. Local targets accept OS-mounted NAS paths, including Windows UNC shares. Test the S3 Beta on a non-critical bucket first.
 
 **Free and open source.** Every backup, verification, restore, and retention feature is available without payment. If SnapVault helps you, you may optionally [buy the author a coffee on Afdian](https://afdian.com/a/staycurrent); support never unlocks features.
 
@@ -66,9 +70,11 @@ Backup plans can be imported and exported safely. Export all plans or choose a s
 
 - **全量与增量恢复点**：首次备份为全量；之后可选择仅全量，或“全量 + 定时增量”。每个恢复点都有完整清单，恢复时不必按增量顺序逐个重放。
 - **灵活定时**：支持固定间隔、每次启动时检查是否到期，以及从最近一次成功全量起计算增量周期；间隔可按分钟、小时或天设置。
-- **本地或阿里云 OSS 双目标**：可备份到外接盘、NAS 挂载目录，或你自己的私有 OSS Bucket。每个计划绑定一个目标，可分别建立本地与云端计划。
+- **本地 / NAS / 云厂商对象存储**：可备份到本地文件夹、外接盘、系统已挂载的 NAS（SMB/NFS，Windows 可用 `\\服务器\共享名\文件夹`），也可选择阿里云 OSS 原生接口或 **S3 兼容对象存储（Beta）**。NAS 凭据与重连由操作系统或 NAS 客户端管理，插件不保存 SMB 密码；S3 Beta 使用 AWS Signature V4，请先在非关键测试 Bucket 验证。
 - **导入 / 导出备份计划**：主界面提供“导入”“导出”按钮。导出时可全选或勾选部分计划，生成版本化 JSON；默认不包含任何敏感凭据，也可主动选择附带所选 OSS 计划的 AccessKey ID、AccessKey Secret 与 Security Token（如有，明文）。导出不包含备份内容、恢复历史或本机运行状态。导入先整体校验并预览，可全选、全不选或逐个勾选，只导入其中一部分；每个所选计划使用新 ID、保持暂停且不覆盖现有计划，也不会自动开始备份。
-- **透明保留与手动彻底清理**：到期先从恢复列表和可读文件夹移除；隐藏的唯一数据默认经过 7 天回收宽限和 7 天 GC 宽限，之后由成功备份触发删除。主界面显示待回收恢复点、待 GC 对象与占用空间。“立即彻底清理”经明确二次确认后，会立即永久删除已过期且不受最少保留数保护的数据；仍被保留恢复点引用的共享对象不会删除。本地与 OSS 使用同一规则。
+- **备份可终止、可回滚**：进度浮窗与主界面都提供“终止本次备份”。准备、扫描、上传阶段点击后不再继续后续工作，等待当前网络请求结束/超时，随后仅删除本次新产生且未被历史恢复点或回收区引用的对象、清理本次可读残留；成功的恢复点、共享对象和历史数据不受影响。到达恢复点提交阶段后不再允许终止。
+- **上次备份不完整警告**：进行中的备份有持久化标记。手动终止、失败或 Obsidian 中途退出后，下次打开会弹出提示，主界面显示红色警告并列出受影响计划和原因，提示尽快重新备份；成功提交新恢复点后自动清除。由于恢复点清单最后提交，未完成的上传不会出现在恢复列表中。
+- **透明的保留清理**：到期先从恢复列表和可读文件夹移除；隐藏的唯一数据默认经过 7 天回收宽限和 7 天 GC 宽限，之后由成功备份触发删除。主界面显示待回收恢复点、待 GC 对象与占用空间。“立即清理已过期备份”确认前会读取当前恢复点，显示可清理的过期数量与受保留策略保护的数量；经二次确认后仅立即永久删除已过期且不受最少保留数保护的数据，共享对象不会删除。云对象存储的版本控制/对象锁仍按其自身规则生效。
 - **可读的原始备份文件夹**：默认额外保存 Markdown 原文，可直接打开某个时间点的文件夹阅读；也可选择完整所有文件，或“仅新增/变化的 Markdown / 文件”，减少增量副本占用。
 - **校验与安全恢复**：内容按 SHA-256 去重并验证；可深度验证恢复点，再把全部或选定路径恢复到**当前知识库之外的新文件夹**，不会覆盖正在使用的笔记。
 - **省资源的增量存储**：未变化的文件不在 OSS 重复上传；全量备份会重新校验文件并修复缺失或损坏的对象。
@@ -90,7 +96,7 @@ Backup plans can be imported and exported safely. Export all plans or choose a s
 - **包含凭据的导入文件需特别小心**：界面会标记“含凭据”并给出风险提示。只有被勾选并确认导入的 OSS 计划会把凭据保存到本机 Obsidian SecretStorage；未选中的计划和凭据不会导入。所有导入计划均为暂停状态。不包含凭据的文件，其 OSS 计划仍需在“编辑”中手动填写凭据后才能启用。
 - **备份不是同步**：不会双向同步、合并冲突或写回当前知识库。恢复目标是独立的新文件夹，可再用 Obsidian 打开检查。
 - **不是端到端加密**：备份内容可由目标账户读取，请使用私有 OSS Bucket 和最小权限 RAM 凭据，或选择可信的本地目标。
-- **保留清理是延迟释放**：到期不会立即释放全部磁盘空间；如果你需要提前删除已过期版本，请阅读确认对话框并使用“立即彻底清理”。OSS 开启版本控制时，旧对象版本仍按 OSS 规则保留。
+- **保留清理是延迟释放**：到期不会立即释放全部磁盘空间；如果你需要提前删除已过期版本，请阅读确认对话框并使用“立即清理已过期备份”。该操作不会清空全部备份，只删除已过期且不受最少保留保护的数据。对象存储开启版本控制时，旧对象版本仍按其规则保留。
 - **保留自己的备份习惯**：请定期验证恢复并保留独立副本，不要只依赖任何单一插件保护唯一一份重要笔记。
 - **大附件限制**：当前每个文件单独整体读取和上传，超大附件可能受内存或 OSS 单对象限制；适合以笔记和一般附件为主的知识库。
 
@@ -119,9 +125,11 @@ SnapVault 是独立项目，与 Obsidian 官方及阿里云不存在隶属、合
 
 - **Full and incremental recovery points.** The first backup is a full backup. After that, choose Full only or Full + scheduled incremental. Every recovery point contains a complete manifest and can be restored directly without replaying earlier incrementals in order.
 - **Flexible schedules.** Use a fixed interval, a startup check that runs when the chosen interval has elapsed, or incremental intervals measured from the latest successful full. Intervals support minutes, hours, or days.
-- **Local folders or Alibaba Cloud OSS.** Back up to an external drive, NAS mount, or your own private OSS bucket. Each plan has one destination; create separate plans for local and cloud copies.
+- **Local folders, mounted NAS, or cloud object storage.** Back up to a local folder, external drive, or an OS-mounted NAS (SMB/NFS; Windows UNC such as `\\server\share\folder` is accepted), or choose the native Alibaba Cloud OSS API or **S3-compatible object storage (Beta)**. The OS or NAS client manages NAS credentials and reconnects; SnapVault never stores SMB passwords. The S3 Beta uses AWS Signature V4—test a non-critical bucket first.
 - **Import and export backup plans.** Use Import and Export beside New backup plan. Export all plans or select a subset as a versioned JSON file. Sensitive credentials are excluded by default. You may explicitly opt in to include the selected OSS plans’ AccessKey ID, AccessKey Secret and Security Token (if any) as plain text. Backup contents, recovery history and local runtime state are never included. Import validates the whole file, previews detected plans, and lets you check only the plans you want—or clear all / select all. Only selected plans are added, with fresh IDs, paused and without overwriting existing plans. Nothing starts automatically.
-- **Transparent retention and explicit deep cleanup.** Expired points first leave the recovery list and readable folders. Unique hidden data then waits through a 7-day trash grace period and a 7-day GC grace period by default, and later successful backups advance deletion. The main page shows pending trash recovery points, pending GC objects, the space they still occupy, and the last cleanup time. After a clear danger confirmation, Purge expired now permanently deletes expired, non-minimum-count-protected data immediately, while retained recovery points and shared objects stay protected. The same rules apply to local folders and OSS.
+- **Stop and roll back an in-progress backup.** Both the progress overlay and the plan card offer Stop backup during preparing, scanning and uploading. Further work stops; after the current network request returns or times out, SnapVault deletes only objects newly created by this attempt and not referenced by active or trashed recovery points, plus any readable-folder residue from this attempt. Successful recovery points, shared objects and historical data are untouched. Cancellation is disabled once the recovery-point commit begins.
+- **Last backup incomplete warning.** A persisted marker follows an in-progress attempt. If you stop it, it fails, or Obsidian exits mid-backup, the next launch shows a notice and the main page displays a red warning naming the affected plan and reason and recommending another backup soon. A successful commit clears it. Because the manifest commits last, an unfinished upload never appears in the recovery list.
+- **Transparent retention cleanup.** Expired points first leave the recovery list and readable folders. Unique hidden data then waits through a 7-day trash grace period and a 7-day GC grace period by default, and later successful backups advance deletion. The main page shows pending trash recovery points, pending GC objects, the space they occupy, and the last cleanup time. **Clean up expired backups now** reads current recovery points and previews how many are expired/eligible and how many are protected by retention. After explicit danger confirmation it immediately deletes only expired data not protected by the minimum-retained count; shared objects remain. Cloud object-storage versioning or object locks still apply under the provider's rules.
 - **Readable backup folders.** Save the original Markdown alongside checksummed snapshots so you can open a point-in-time folder directly. Choose complete files only, or changed-only Markdown/files modes to reduce incremental copies.
 - **Verification and safe restore.** Content is deduplicated by SHA-256 and verified. Deep-verify a recovery point, then restore everything or selected paths into a new folder outside the live vault. SnapVault never overwrites notes currently in use.
 - **Efficient incremental storage.** Unchanged files are not uploaded to OSS again. A full backup rechecks content and repairs missing or wrong-sized objects.
@@ -143,7 +151,7 @@ Requires **Obsidian desktop 1.11.4 or newer** on Windows, macOS, or Linux. Savin
 - **Handle imports that contain credentials with care.** The preview labels such OSS rows “Credentials included” and shows a risk warning. Only checked OSS plans that you confirm will have their included credentials stored in local Obsidian SecretStorage; unselected plans and their credentials are not imported. Every imported plan starts paused. OSS plans from a file without credentials still require you to enter them through Edit before enabling.
 - **Backup is not sync.** SnapVault does not perform two-way sync, merge conflicts, or write changes back to your live vault. Restores go to a separate new folder that you can open in Obsidian for inspection.
 - **Not end-to-end encrypted.** Backup content can be read by anyone with access to the destination account. Use a private OSS bucket with least-privilege RAM credentials, or a trusted local destination.
-- **Retention frees space gradually.** Expiry does not immediately release all disk space. Read the confirmation dialog and use Purge expired now if you need to remove expired versions early. With OSS versioning enabled, older object versions remain subject to OSS rules.
+- **Retention frees space gradually.** Expiry does not immediately release all disk space. Read the confirmation dialog and use Clean up expired backups now if you need to remove expired versions early. It never wipes all backups—only expired data not protected by the minimum-retained count. With object-storage versioning enabled, older object versions remain subject to the provider's rules.
 - **Keep your own backup habits.** Verify restores regularly and retain independent copies. Do not rely on any single plugin as the only protection for important notes.
 - **Large-attachment limits.** Each file is currently read and uploaded as a whole. Very large attachments may hit memory or OSS single-object limits. SnapVault is best suited to vaults dominated by notes and ordinary attachments.
 
