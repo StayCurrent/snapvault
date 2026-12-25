@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-25 (SnapVault Backup)
+
+- Display name changed from SnapVault to **SnapVault Backup**; stable plugin `id` remains `snapvault-backup`, so existing installs, plans, credentials and recovery points update in place.
+- Fixed legacy Aliyun OSS plans showing an empty Target type after the S3 target-type refactor. Option values now consistently use `local / aliyun / s3`; plans without `provider` normalize to `aliyun`, and saving/reopening keeps the correct selection.
+- Includes the unified 1.1.2 feature set: stop/rollback backup, persistent incomplete-attempt recovery and warning, cleanup confirmation counts, single-run completion notice, S3-compatible Beta target type, and OS-mounted NAS path recognition.
+- 13 test files / 64 tests pass; formal artifact name SnapVault Backup 1.2.0.
+
 ## 1.1.2 — 2026-12-23 (clickable overlay stop button)
 
 - Fixed the progress-overlay **Stop backup** button appearing clickable but letting clicks pass through: the overlay root intentionally uses `pointer-events: none`, and the button did not override it. `.snapvault-progress-cancel` now sets `pointer-events: auto`, so clicking it reaches `cancelActiveBackup()` and aborts pre-commit upload work. The main-card Stop button was already outside the overlay and unaffected.

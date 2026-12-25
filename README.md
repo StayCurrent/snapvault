@@ -2,7 +2,7 @@
   <img src="assets/snapvault-logo.png" width="112" alt="SnapVault logo">
 </p>
 
-<h1 align="center">SnapVault</h1>
+<h1 align="center">SnapVault Backup</h1>
 
 <p align="center"><strong>为你的 Obsidian 知识库，留住每一个可恢复的时间点。</strong><br>
 Keep every recoverable point in time for your Obsidian vault.</p>

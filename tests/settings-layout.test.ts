@@ -152,6 +152,10 @@ describe("settings hero logo isolation and collapsible plan cards", () => {
     expect(main).toContain("if (credential) credentialCopies.push({ planId: plan.id, credential })");
     expect(main).toContain("for (const item of credentialCopies) this.secrets.setOssCredential(item.planId, item.credential)");
     expect(planModal).toContain("snapvault-retention-hint");
+    // Legacy Aliyun plans default provider to "aliyun"; option values must use that same id.
+    expect(planModal).toContain('.addOption("aliyun", "阿里云 OSS")');
+    expect(planModal).toContain('.setValue(this.state.kind === "oss" ? this.state.provider : "local")');
+    expect(planModal).not.toContain('.addOption("oss", "阿里云 OSS")');
     expect(planModal).toContain("7 天回收宽限和 7 天 GC 宽限");
     const overlay = await fs.readFile(path.join(root, "src", "ui", "progress-overlay.ts"), "utf8");
     expect(overlay).toContain("private completionShown = false");

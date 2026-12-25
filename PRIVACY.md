@@ -1,6 +1,6 @@
 # SnapVault Privacy Statement
 
-_Applies to SnapVault 1.1.2. Last updated: 2026-12-21._
+_Applies to SnapVault Backup 1.2.0. Last updated: 2026-12-25._
 
 SnapVault is a local-first desktop plugin. The plugin authors do not operate a server and do not receive your vault, credentials, usage data, or crash reports.
 

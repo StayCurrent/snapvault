@@ -4,7 +4,7 @@ SnapVault handles valuable notes and cloud credentials. Please report suspected 
 
 Until a dedicated security contact is published with the repository, use the hosting platform's private vulnerability-reporting feature for this repository.
 
-## Security model in 1.1.2
+## Security model in 1.2.0
 
 - Desktop-only Obsidian plugin; no mobile support.
 - No telemetry, no author server, no remote code, no auto-updater.

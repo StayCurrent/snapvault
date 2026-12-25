@@ -150,11 +150,11 @@ export class PlanModal extends Modal {
       .addDropdown((dropdown) => {
         dropdown
           .addOption("local", "本地文件夹 / 外接盘 / 已挂载 NAS")
-          .addOption("oss", "阿里云 OSS")
+          .addOption("aliyun", "阿里云 OSS")
           .addOption("s3", "S3 兼容对象存储（Beta）")
           .setValue(this.state.kind === "oss" ? this.state.provider : "local")
           .onChange((value) => {
-            this.state.kind = value === "oss" || value === "s3" ? "oss" : "local";
+            this.state.kind = value === "aliyun" || value === "s3" ? "oss" : "local";
             this.state.provider = value === "s3" ? "s3" : "aliyun";
             this.updateTargetVisibility();
           });
