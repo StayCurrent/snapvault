@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/snapvault-logo.png" width="112" alt="SnapVault logo">
+  <img src="https://raw.githubusercontent.com/StayCurrent/snapvault-backup/main/assets/snapvault-logo.png" width="112" alt="SnapVault logo">
 </p>
 
 <h1 align="center">SnapVault Backup</h1>
@@ -33,14 +33,14 @@ Besides the native Alibaba Cloud OSS API, target type also offers **S3-compatibl
 ## 界面预览 / Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/settings-overview.png" width="820" alt="SnapVault 中文主界面：导入、导出与新建备份计划按钮">
+  <img src="https://raw.githubusercontent.com/StayCurrent/snapvault-backup/main/assets/screenshots/settings-overview.png" width="820" alt="SnapVault 中文主界面：导入、导出与新建备份计划按钮">
 </p>
 
 <p align="center"><sub><strong>🇨🇳 中文界面</strong>：备份计划位于最醒目的位置，提供导入、导出与新建备份计划按钮。<br>
 <strong>Chinese interface:</strong> backup plans are the primary workspace, with Import, Export and New backup plan actions.</sub></p>
 
 <p align="center">
-  <img src="assets/screenshots/settings-overview-en.png" width="820" alt="SnapVault English interface: Import, Export and New backup plan actions">
+  <img src="https://raw.githubusercontent.com/StayCurrent/snapvault-backup/main/assets/screenshots/settings-overview-en.png" width="820" alt="SnapVault English interface: Import, Export and New backup plan actions">
 </p>
 
 <p align="center"><sub><strong>🇬🇧 English interface:</strong> the language switch, backup-plan workspace and new Import / Export actions stay on one line.<br>
@@ -165,7 +165,7 @@ SnapVault is independently developed by **StayCurrent** under the MIT License. I
 - [Privacy policy](PRIVACY.md) · [Security](SECURITY.md) · [OSS least-privilege RAM policy template](docs/OSS-RAM-POLICY.md)
 - [Changelog](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Funding setup guide (Chinese)](docs/赞助与Funding链接指南.md)
 
-<p align="center"><img src="assets/snapvault-logo.png" width="88" alt="SnapVault logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/StayCurrent/snapvault-backup/main/assets/snapvault-logo.png" width="88" alt="SnapVault logo"></p>
 
 [MIT](LICENSE) © StayCurrent
 
